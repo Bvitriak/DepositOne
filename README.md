@@ -58,6 +58,19 @@
 
 Подробно в [docs/Architecture.md](docs/Architecture.md).
 
+## Frontend checks
+
+Use Node.js 24 or newer for local frontend work. Docker Compose builds the same static files in its frontend image.
+
+```sh
+npm ci
+npm run typecheck
+npm run lint
+npm test
+```
+
+`npm run build` writes the deployable HTML, CSS, assets, and browser scripts to `dist/`.
+
 ## Быстрый старт
 
 Пошаговая настройка от нуля до первого запуска. Другие команды не нужны, всё поднимается через Docker Compose.
