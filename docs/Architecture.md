@@ -1,61 +1,73 @@
-# Архитектура
+# Architecture
 
-Документ описывает устройство DepositOne: сервисы, слои бэкенда, взаимодействие фронтенда и бэкенда, шлюз, инфраструктуру, репликацию базы данных и механизм резервных ответов.
+DepositOne consists of a static frontend, an Nginx gateway, two layered backend
+services, and a replicated PostgreSQL database. This document describes their
+responsibilities, how requests move between them, and how they handle failures.
 
-## Общая схема
+## System overview
 
-Браузер обращается к Nginx (порт 8080). Nginx отдаёт статику фронтенда и проксирует запросы `/api/*` в нужный сервис. Сервис Core (FastAPI, порт 8002) и сервис Supporting (Flask, порт 8001) читают и пишут данные в базу PostgreSQL. Основная база (Master, порт 5432) реплицируется на реплику только для чтения (Slave, порт 5433).
+The browser connects to Nginx on port 8080. Nginx serves the frontend files and
+proxies `/api/*` requests to the appropriate service. Core (FastAPI, port 8002)
+and Supporting (Flask, port 8001) read and write PostgreSQL data. The primary
+database on port 5432 replicates to a read-only standby on port 5433.
 
-Приложение состоит из пяти контейнеров, описанных в [docker-compose.yml](../docker-compose.yml):
+The five containers are defined in [docker-compose.yml](../docker-compose.yml).
 
-- `frontend` - Nginx, отдаёт статику и проксирует запросы к API.
-- `core` - основной бизнес-сервис на FastAPI.
-- `supporting` - вспомогательный сервис на Flask.
-- `db` - основная база данных PostgreSQL (Master).
-- `db_replica` - реплика только для чтения (Slave).
+- `frontend` serves the static files and proxies API requests through Nginx.
+- `core` runs the main business service on FastAPI.
+- `supporting` runs the Supporting service on Flask.
+- `db` runs the primary PostgreSQL database.
+- `db_replica` runs the read-only standby.
 
-## Два сервиса на разных фреймворках
+## Backend services
 
-Требование задания - реализовать два сервиса разными фреймворками. В DepositOne роли разделены так.
+The assignment requires two services built on different frameworks. DepositOne
+divides their responsibilities as follows.
 
-### Core / Business (FastAPI, порт 8002)
+### Core / Business (FastAPI, port 8002)
 
-Основная бизнес-логика и работа с главными сущностями. Отвечает за:
+Core implements the business rules for the main entities.
 
-- CRUD вкладчиков, вкладов и договоров;
-- справочники стран и валют;
-- расчёт срока, начисленных и итоговых процентов;
-- сводку по портфелю (`/api/portfolio`);
-- план возврата и приоритеты выплат (`/api/plans`).
+- CRUD for depositors, deposits, and contracts.
+- Country and currency reference data.
+- Calculation of deposit terms, accrued interest, and interest at maturity.
+- Portfolio summary (`/api/portfolio`).
+- Repayment plans and payment priorities (`/api/plans`).
 
-Точка входа - [backend/core/main.py](../backend/core/main.py). Роутеры подключаются к приложению FastAPI, для защищённых маршрутов используется зависимость `require_user`.
+The entry point is [backend/core/main.py](../backend/core/main.py). The
+application registers FastAPI routers and uses the `require_user` dependency on
+protected routes.
 
-### Supporting (Flask, порт 8001)
+### Supporting (Flask, port 8001)
 
-Вспомогательный сервис в роли API Gateway для отчётности, аналитики, авторизации и уведомлений. Возвращает данные в формате JSON. Отвечает за:
+Supporting provides a JSON API gateway for reports, analytics, authentication,
+and notifications.
 
-- регистрацию, вход и сброс пароля (`/api/register`, `/api/login`, `/api/reset-password/*`);
-- профиль пользователя и обновление токена (`/api/profile`, `/api/profile/token`);
-- каркас аналитической панели (`/api/dashboard`);
-- отчёты и денежные потоки (`/api/reports`, `/api/reports/cash-flow`);
-- уведомления (`/api/notifications`);
-- описание проекта (`/api/about`), список API (`/api/apis`), хеш строки (`/api/hash/{str}`).
+- Registration, login, and password reset (`/api/register`, `/api/login`, `/api/reset-password/*`).
+- User profile and token renewal (`/api/profile`, `/api/profile/token`).
+- Dashboard data structure (`/api/dashboard`).
+- Reports and cash flow (`/api/reports`, `/api/reports/cash-flow`).
+- Notifications (`/api/notifications`).
+- Project description (`/api/about`), API directory (`/api/apis`), and string hashing (`/api/hash/{str}`).
 
-Точка входа - [backend/supporting/app.py](../backend/supporting/app.py). Маршруты регистрируются как Blueprint, защита выполняется декоратором `token_required`.
+The entry point is [backend/supporting/app.py](../backend/supporting/app.py).
+Flask Blueprints register the routes, and the `token_required` decorator
+protects routes that require authentication.
 
-## Слоистая структура бэкенда
+## Backend layers
 
-Оба сервиса построены по одному шаблону из пяти слоёв. Запрос проходит по цепочке: Routes, Controllers, Services, Repositories, Models. Каждый слой имеет одну зону ответственности.
+Both services use five layers. Requests pass through Routes, Controllers,
+Services, Repositories, and Models. Each layer has a distinct responsibility.
 
-| Слой | Ответственность |
+| Layer | Responsibility |
 | --- | --- |
-| Routes | URL, HTTP методы, подключение защиты и соединения с БД |
-| Controllers | Чтение тела и параметров, проверка обязательных полей, коды ответа |
-| Services | Бизнес-правила, валидация значений, расчёты, сериализация ответа |
-| Repositories | SQL запросы к PostgreSQL через psycopg, без ORM |
-| Models | Датаклассы, описывающие строку таблицы или агрегат |
+| Routes | Define URLs and HTTP methods, apply authentication, and provide database connections |
+| Controllers | Read request bodies and parameters, check required fields, and set response status codes |
+| Services | Enforce business rules, validate values, calculate results, and serialize responses |
+| Repositories | Run SQL queries against PostgreSQL through psycopg without an ORM |
+| Models | Define data classes for table rows and aggregates |
 
-Пример вертикали для вкладчиков в сервисе Core:
+The depositor feature in Core spans these files.
 
 - [routes/depositor_routes.py](../backend/core/routes/depositor_routes.py)
 - [controllers/depositor_controller.py](../backend/core/controllers/depositor_controller.py)
@@ -63,103 +75,118 @@
 - [repositories/depositor_repository.py](../backend/core/repositories/depositor_repository.py)
 - [models/depositor.py](../backend/core/models/depositor.py)
 
-## Путь запроса
+## Request flow
 
-На примере создания вклада `POST /api/deposits`:
+Creating a deposit with `POST /api/deposits` follows these steps.
 
-1. Браузер отправляет запрос с заголовком `Authorization: Bearer <token>`.
-2. Nginx по префиксу `/api/deposits` проксирует запрос в сервис Core.
-3. Роут проверяет токен зависимостью `require_user` и открывает соединение с БД зависимостью `get_connection`.
-4. Контроллер собирает payload из тела, проверяет обязательные поля.
-5. Сервис валидирует значения (существование вкладчика и валюты, границы суммы и ставки, корректность дат) и вызывает репозиторий.
-6. Репозиторий выполняет `INSERT` и возвращает созданную запись.
-7. Сервис сериализует запись, добавляет расчёты и возвращает её контроллеру.
-8. Контроллер отдаёт JSON и код `201`.
+1. The browser sends the request with the `Authorization: Bearer <token>` header.
+2. Nginx matches the `/api/deposits` prefix and proxies the request to Core.
+3. The route verifies the token through `require_user` and opens a database connection through `get_connection`.
+4. The controller builds the payload from the request body and checks required fields.
+5. The service checks that the depositor and currency exist, validates the amount, interest rate, and dates, and calls the repository.
+6. The repository runs an `INSERT` and returns the new record.
+7. The service serializes the record, adds calculated fields, and returns it to the controller.
+8. The controller responds with JSON and status `201`.
 
-## Шлюз и маршрутизация (Nginx)
+## Nginx gateway and routing
 
-Файл [nginx.conf](../nginx.conf) отдаёт статические файлы фронтенда и проксирует запросы `/api/*` в нужный сервис.
+The rules in [nginx.conf](../nginx.conf) serve the static frontend and proxy
+`/api/*` requests to the appropriate service.
 
-- В сервис Core: `/api/depositors`, `/api/countries`, `/api/deposits`, `/api/currencies`, `/api/contracts`, `/api/plans`, `/api/portfolio`.
-- В сервис Supporting: остальные `/api/`.
+- Core receives `/api/depositors`, `/api/countries`, `/api/deposits`, `/api/currencies`, `/api/contracts`, `/api/plans`, and `/api/portfolio`.
+- Supporting receives all other requests that begin with `/api/`.
 
-Маршруты страниц:
+Page routes are defined as follows.
 
-- `/about` отдаёт страницу описания проекта;
-- `/dashboard` отдаёт аналитическую панель;
-- `/<username>` (шаблон `^/[a-zA-Z0-9_]+$`) отдаёт страницу профиля;
-- ошибки `404` и `5xx` перенаправляются на страницу ошибки с кодом в параметре.
+- `/about` serves the project description page.
+- `/dashboard` serves the dashboard.
+- `/<username>` serves the profile page and matches `^/[a-zA-Z0-9_]+$`.
+- Status codes `404` and `5xx` redirect to the error page with the code as a query parameter.
 
-## Взаимодействие фронтенда и бэкенда
+## Frontend and backend integration
 
-Фронтенд - набор статических страниц без сборщика. Логика вынесена в общие модули в [frontend/js/shared](../frontend/js/shared):
+Nginx serves static HTML, CSS, and JavaScript directly. Shared logic lives in
+[frontend/js/shared](../frontend/js/shared).
 
-- `request.js` - обёртки над `fetch`. Добавляет токен, обрабатывает `401` (переход на вход) и сетевые сбои.
-- `list.js` - универсальный список: поиск, сортировка, фильтр, пагинация и резервный блок.
-- `layout.js` - общая шапка, меню и подвал.
-- `language.js` - переключение языка интерфейса (English / Русский).
-- `currency.js`, `format.js` - валюта и форматирование.
+- `request.js` wraps `fetch`, adds the access token, redirects to login on
+  `401`, and handles network failures.
+- `list.js` provides shared search, sorting, filtering, pagination, and a fallback state.
+- `layout.js` provides the shared header, menu, and footer.
+- `language.js` switches the interface between English and Russian.
+- `currency.js` and `format.js` handle currency selection and formatting.
 
-Токен доступа хранится в `localStorage` и подставляется в каждый защищённый запрос.
+The browser stores the access token in `localStorage` and sends it with each
+protected request.
 
-## Аутентификация и защита маршрутов (JWT)
+## JWT authentication and route protection
 
-- При регистрации и входе Supporting выдаёт JWT (алгоритм `HS256`, срок жизни 1 час).
-- Секрет берётся из переменной окружения `JWT_SECRET`, единой для обоих сервисов.
-- Пароли хранятся в виде bcrypt хеша, открытый пароль в базе не сохраняется.
-- Защищённые маршруты проверяют заголовок `Authorization: Bearer <token>`: Supporting - декоратор `token_required`, Core - зависимость `require_user`.
-- Незащищённые маршруты: регистрация, вход, сброс пароля, `/api/about`, `/api/hash/{str}`.
+- Supporting issues JWTs at registration and sign-in. Tokens use `HS256` and
+  expire after one hour.
+- Both services read the signing secret from the `JWT_SECRET` environment variable.
+- The database stores bcrypt password hashes.
+- Protected routes verify the `Authorization: Bearer <token>` header.
+  Supporting uses the `token_required` decorator, and Core uses the `require_user` dependency.
+- Public routes include registration, login, password reset, `/api/about`, and `/api/hash/{str}`.
 
-Подробнее про эндпоинты и их защиту смотрите в [Api.md](Api.md).
+[Api.md](Api.md) lists the endpoints and their authentication requirements.
 
-## Резервные ответы
+## Fallback responses
 
-Приложение продолжает работать предсказуемо, даже если база или сервис недоступны.
+The application gives consistent responses when a database or service is unavailable.
 
-Бэкенд:
+Backend behavior
 
-- Если не удаётся подключиться к базе, оба сервиса возвращают `503 {"error": "database unavailable", "fallback": true}`.
-- Необработанная ошибка возвращает `500 {"error": "internal server error", "fallback": true}`.
+- If a database connection fails, both services return
+  `503 {"error": "database unavailable", "fallback": true}`.
+- Unhandled errors return `500 {"error": "internal server error", "fallback": true}`.
 
-Фронтенд:
+Frontend behavior
 
-- Списки при сбое показывают блок "Service Unavailable" вместо данных.
-- Панель, профиль и отчёты используют пустые значения `N/A`.
-- Страница описания проекта показывает встроенный резервный текст, если `/api/about` не отвечает.
-- Сетевые ошибки и коды `5xx` ведут на страницу ошибки с соответствующим кодом.
+- A failed list request displays "Service Unavailable" in place of the records.
+- The dashboard, profile, and reports display `N/A` for missing values.
+- The project description page displays built-in fallback text when `/api/about` is unavailable.
+- Network errors and `5xx` responses lead to the error page with the corresponding code.
 
-## Инфраструктура и запуск
+## Infrastructure and local setup
 
-- [Dockerfile](../Dockerfile) - многостадийная сборка: цели `frontend`, `supporting`, `core`.
-- [docker-compose.yml](../docker-compose.yml) - оркестрация контейнеров, проверки здоровья, тома для данных.
-- Переменные окружения задаются в файле `.env` (шаблон - [.env.example](../.env.example)).
+- The [Dockerfile](../Dockerfile) defines a multi-stage build with the
+  `frontend`, `supporting`, and `core` targets.
+- [docker-compose.yml](../docker-compose.yml) defines the containers, health
+  checks, and data volumes.
+- The `.env` file sets environment variables. Use [.env.example](../.env.example) as the template.
 
-Порты по умолчанию:
-
-| Сервис | Внутренний порт | Внешний порт |
+| Service | Internal port | Published port |
 | --- | --- | --- |
 | frontend (Nginx) | 80 | 8080 |
 | core (FastAPI) | 8002 | 8002 |
 | supporting (Flask) | 8001 | 8001 |
-| db (Master) | 5432 | 5432 |
-| db_replica (Slave) | 5432 | 5433 |
+| db (primary) | 5432 | 5432 |
+| db_replica (standby) | 5432 | 5433 |
 
-## Репликация базы данных (Master-Slave)
+## Database replication
 
-Основная база `db` работает в режиме Master, реплика `db_replica` - в режиме только для чтения (Slave). Механизм - потоковая физическая репликация PostgreSQL.
+PostgreSQL uses physical streaming replication from the primary database
+(`db`) to the read-only standby (`db_replica`).
 
-1. На Master при инициализации создаётся роль `replicator` с правом репликации, а в `pg_hba.conf` добавляется правило доступа ([database/master/replication.sh](../database/master/replication.sh)).
-2. Master запускается с параметрами `wal_level=replica`, `max_wal_senders=10`, `max_replication_slots=10`.
-3. Реплика при первом старте ждёт готовности Master, делает базовую копию через `pg_basebackup --wal-method stream --write-recovery-conf` и поднимается как standby ([database/replica/entrypoint.sh](../database/replica/entrypoint.sh)).
+1. During initialization, the primary creates the `replicator` role with
+   replication privileges and adds an access rule in `pg_hba.conf`.
+   [database/master/replication.sh](../database/master/replication.sh)
+2. The primary starts with `wal_level=replica`, `max_wal_senders=10`, and
+   `max_replication_slots=10`.
+3. On its first startup, the replica waits for the primary, runs
+   `pg_basebackup --wal-method stream --write-recovery-conf`, and starts in
+   standby mode. [database/replica/entrypoint.sh](../database/replica/entrypoint.sh)
 
-Подробности схемы, индексов, триггеров и запросов - в [Database.md](Database.md).
+[Database.md](Database.md) describes the schema, indexes, triggers, and queries.
 
-## Структура репозитория
+## Repository structure
 
-- `backend/core` - сервис Core (FastAPI): controllers, models, repositories, routes, services, utils, config.py, database.py, main.py.
-- `backend/supporting` - сервис Supporting (Flask): те же слои плюс about.json и app.py.
-- `database` - init.sql, seed.sql, master/replication.sh, replica/entrypoint.sh.
-- `frontend` - assets, css, js, pages, index.html.
-- `docs` - документация проекта.
-- `.github` - CI, шаблоны, политики.
-- `docker-compose.yml`, `Dockerfile`, `nginx.conf` - инфраструктура.
+- `backend/core` contains the Core service (FastAPI), with controllers, models,
+  repositories, routes, services, utils, `config.py`, `database.py`, and `main.py`.
+- `backend/supporting` contains the Supporting service (Flask) with the same
+  layers, plus `about.json` and `app.py`.
+- `database` contains `init.sql`, `seed.sql`, `master/replication.sh`, and `replica/entrypoint.sh`.
+- `frontend` contains assets, CSS, browser scripts, pages, and `index.html`.
+- `docs` contains the project documentation.
+- `.github` contains CI workflows, templates, and policies.
+- `docker-compose.yml`, `Dockerfile`, and `nginx.conf` define the infrastructure.

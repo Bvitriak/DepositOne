@@ -1,116 +1,116 @@
-# Справочник API
+# API Reference
 
-Все ответы - в формате JSON. Защищённые эндпоинты требуют заголовок `Authorization: Bearer <token>`. Список эндпоинтов также доступен в приложении на странице API и через `GET /api/apis`.
+All responses use JSON. Protected endpoints require the `Authorization: Bearer <token>` header. The endpoint list is available on the API page and through `GET /api/apis`.
 
-## Базовые адреса
+## Base URLs
 
-- Через шлюз Nginx: `http://localhost:8080/api/...` (рекомендуется).
-- Напрямую в сервис Core: `http://localhost:8002/api/...`.
-- Напрямую в сервис Supporting: `http://localhost:8001/api/...`.
+- Nginx gateway (recommended) at `http://localhost:8080/api/...`.
+- Core service directly at `http://localhost:8002/api/...`.
+- Supporting service directly at `http://localhost:8001/api/...`.
 
-## Коды ответов и резервные ответы
+## Status Codes and Fallback Responses
 
-| Код | Значение |
+| Status | Meaning |
 | --- | --- |
-| 200 | Успех |
-| 201 | Ресурс создан |
-| 400 | Ошибка валидации или неполные данные |
-| 401 | Нет токена, токен неверен или истёк |
-| 404 | Ресурс не найден |
-| 409 | Конфликт (дубликат или запрет удаления) |
-| 500 | Внутренняя ошибка, тело `{"error": ..., "fallback": true}` |
-| 503 | База данных недоступна, тело `{"error": ..., "fallback": true}` |
+| 200 | Success |
+| 201 | Resource created |
+| 400 | Validation failed or data is incomplete |
+| 401 | Token is missing, invalid, or expired |
+| 404 | Resource not found |
+| 409 | Conflict due to a duplicate or a deletion restriction |
+| 500 | Internal error with body `{"error": ..., "fallback": true}` |
+| 503 | Database unavailable with body `{"error": ..., "fallback": true}` |
 
-## Сервис Supporting (Flask, порт 8001)
+## Supporting Service (Flask, Port 8001)
 
-| Метод | Путь | Защита | Описание |
+| Method | Path | Authentication | Description |
 | --- | --- | --- | --- |
-| POST | /api/register | нет | Регистрация пользователя, возвращает токен |
-| POST | /api/login | нет | Вход, возвращает токен |
-| POST | /api/reset-password/check | нет | Проверка аккаунта перед сбросом пароля |
-| POST | /api/reset-password/confirm | нет | Сохранение нового пароля |
-| GET | /api/about | нет | Данные о проекте из about.json |
-| GET | /api/hash/{str} | нет | SHA-256 хеш строки |
-| GET | /api/dashboard | JWT | Каркас данных аналитической панели |
-| GET | /api/apis | JWT | Список доступных эндпоинтов |
-| GET | /api/notifications | JWT | Ближайшие выплаты и договоры на подпись |
-| GET | /api/profile | JWT | Карточка профиля текущего пользователя |
-| POST | /api/profile/token | JWT | Выпуск нового токена доступа |
-| GET | /api/reports | JWT | Отчёт по вкладчикам (поиск, сортировка, пагинация) |
-| GET | /api/reports/cash-flow | JWT | Денежные потоки по периодам |
+| POST | /api/register | None | Register a user and return a token |
+| POST | /api/login | None | Sign in and return a token |
+| POST | /api/reset-password/check | None | Check the account before resetting its password |
+| POST | /api/reset-password/confirm | None | Save the new password |
+| GET | /api/about | None | Return project information from about.json |
+| GET | /api/hash/{str} | None | Return the SHA-256 hash of a string |
+| GET | /api/dashboard | JWT | Return the base dashboard data |
+| GET | /api/apis | JWT | List the available endpoints |
+| GET | /api/notifications | JWT | List upcoming payments and contracts awaiting signature |
+| GET | /api/profile | JWT | Return the current user's profile |
+| POST | /api/profile/token | JWT | Issue a new access token |
+| GET | /api/reports | JWT | Report by depositor with search, sorting, and pagination |
+| GET | /api/reports/cash-flow | JWT | Return cash flow by period |
 
-## Сервис Core (FastAPI, порт 8002)
+## Core Service (FastAPI, Port 8002)
 
-Все эндпоинты защищены JWT.
+All endpoints require a JWT.
 
-### Вкладчики (Depositors)
+### Depositors
 
-| Метод | Путь | Описание |
+| Method | Path | Description |
 | --- | --- | --- |
-| GET | /api/depositors | Список с поиском, сортировкой, пагинацией |
-| POST | /api/depositors | Создать карточку вкладчика |
-| GET | /api/depositors/options | Список для выпадающих списков |
-| GET | /api/depositors/{id} | Одна карточка вкладчика |
-| PUT | /api/depositors/{id} | Обновить карточку |
-| DELETE | /api/depositors/{id} | Удалить вкладчика без вкладов |
+| GET | /api/depositors | List depositors with search, sorting, and pagination |
+| POST | /api/depositors | Create a depositor record |
+| GET | /api/depositors/options | List depositor options for dropdowns |
+| GET | /api/depositors/{id} | Get one depositor record |
+| PUT | /api/depositors/{id} | Update a depositor record |
+| DELETE | /api/depositors/{id} | Delete a depositor with no deposits |
 
-### Вклады (Deposits)
+### Deposits
 
-| Метод | Путь | Описание |
+| Method | Path | Description |
 | --- | --- | --- |
-| GET | /api/deposits | Список с поиском, фильтром, сортировкой, пагинацией |
-| POST | /api/deposits | Открыть новый вклад |
-| GET | /api/deposits/options | Вклады для форм договоров |
-| GET | /api/deposits/stats | Счётчики и суммы по статусам и валютам |
-| GET | /api/deposits/{id} | Один вклад с расчётом срока и процентов |
-| PUT | /api/deposits/{id} | Обновить параметры вклада |
-| DELETE | /api/deposits/{id} | Удалить вклад без договора |
+| GET | /api/deposits | List deposits with search, filtering, sorting, and pagination |
+| POST | /api/deposits | Open a new deposit |
+| GET | /api/deposits/options | List deposit options for contract forms |
+| GET | /api/deposits/stats | Return counts and totals by status and currency |
+| GET | /api/deposits/{id} | Get one deposit with its calculated term and interest |
+| PUT | /api/deposits/{id} | Update deposit details |
+| DELETE | /api/deposits/{id} | Delete a deposit with no contract |
 
-### Договоры (Contracts)
+### Contracts
 
-| Метод | Путь | Описание |
+| Method | Path | Description |
 | --- | --- | --- |
-| GET | /api/contracts | Список с поиском, фильтром, сортировкой, пагинацией |
-| POST | /api/contracts | Создать договор для вклада |
-| GET | /api/contracts/{id} | Один договор с данными вклада |
-| PUT | /api/contracts/{id} | Обновить условия договора |
-| DELETE | /api/contracts/{id} | Удалить договор |
+| GET | /api/contracts | List contracts with search, filtering, sorting, and pagination |
+| POST | /api/contracts | Create a contract for a deposit |
+| GET | /api/contracts/{id} | Get one contract with its deposit details |
+| PUT | /api/contracts/{id} | Update contract terms |
+| DELETE | /api/contracts/{id} | Delete a contract |
 
-### План возврата (Plans)
+### Repayment Plans
 
-| Метод | Путь | Описание |
+| Method | Path | Description |
 | --- | --- | --- |
-| GET | /api/plans | Список планов возврата (поиск, пагинация) |
-| GET | /api/plans/summary | Итоги месяца и приоритетные выплаты |
-| GET | /api/plans/{deposit_id} | План возврата одного вклада с графиком |
+| GET | /api/plans | List repayment plans with search and pagination |
+| GET | /api/plans/summary | Return monthly totals and priority payments |
+| GET | /api/plans/{deposit_id} | Get the repayment plan and schedule for one deposit |
 
-### Прочее (Core)
+### Other Core Endpoints
 
-| Метод | Путь | Описание |
+| Method | Path | Description |
 | --- | --- | --- |
-| GET | /api/portfolio | Итоги портфеля и операций по договорам |
-| GET | /api/countries | Справочник стран для форм вкладчиков |
-| GET | /api/currencies | Справочник валют для форм вкладов |
+| GET | /api/portfolio | Return portfolio and contract activity totals |
+| GET | /api/countries | List countries for depositor forms |
+| GET | /api/currencies | List currencies for deposit forms |
 
-## Общие параметры списков
+## Common List Parameters
 
-Эндпоинты со списками принимают параметры строки запроса.
+List endpoints accept query parameters.
 
-| Параметр | Значение |
+| Parameter | Meaning |
 | --- | --- |
-| search | Строка поиска (регистронезависимо) |
-| sort | Ключ сортировки (свой набор у каждого списка) |
-| order | `asc` или `desc` |
-| page | Номер страницы (с 1) |
-| page_size | Размер страницы: 10, 25 или 50 |
-| status | Фильтр по статусу (вклады, договоры) |
-| currency | Валюта вывода сумм: USD, EUR, RUB (отчёты, сводки) |
+| search | Case-insensitive search term |
+| sort | Sort key, with options specific to each list |
+| order | `asc` or `desc` |
+| page | Page number, starting at 1 |
+| page_size | 10, 25, or 50 items per page |
+| status | Status filter for deposits and contracts |
+| currency | Display currency for amounts in reports and summaries, either USD, EUR, or RUB |
 
-Ответ списка содержит массив элементов и поля `total`, `page`, `pages`, `page_size`.
+A list response contains an array of items and the fields `total`, `page`, `pages`, and `page_size`.
 
-## Обязательные эндпоинты задания
+## Required Endpoints
 
-### Регистрация и вход
+### Registration and Login
 
 ```
 POST /api/register
@@ -122,9 +122,9 @@ POST /api/login
 -> 200 { "access_token": "<JWT>" }
 ```
 
-### Профиль пользователя /<username> с обновлением токена
+### User Profile at `/<username>` and Token Renewal
 
-Страница `/<username>` защищена: без токена происходит переход на вход. Данные берутся из защищённого `GET /api/profile`, кнопка "Release Token" вызывает `POST /api/profile/token` и выдаёт новый JWT.
+The protected `/<username>` page redirects visitors without a token to the login page. It loads data through the protected `GET /api/profile` endpoint. The **Release Token** button calls `POST /api/profile/token` to issue a new JWT.
 
 ```
 GET /api/profile           (JWT)
@@ -138,12 +138,12 @@ GET /api/profile           (JWT)
 }
 
 POST /api/profile/token    (JWT)
--> 200 { "access_token": "<новый JWT>" }
+-> 200 { "access_token": "<new JWT>" }
 ```
 
-### Описание проекта /about и /api/about
+### Project Information at `/about` and `/api/about`
 
-Маршрут `/about` возвращает HTML страницу с кастомным дизайном. Маршрут `/api/about` возвращает JSON, данные хранятся в файле [backend/supporting/about.json](../backend/supporting/about.json).
+The `/about` route serves a styled HTML page. The `/api/about` route returns JSON loaded from [backend/supporting/about.json](../backend/supporting/about.json).
 
 ```
 GET /api/about
@@ -161,9 +161,9 @@ GET /api/about
 }
 ```
 
-### Хеш строки /api/hash/{str}
+### String Hash at `/api/hash/{str}`
 
-Принимает строку и возвращает её SHA-256 хеш.
+The endpoint accepts a string and returns its SHA-256 hash.
 
 ```
 GET /api/hash/hello
@@ -173,6 +173,6 @@ GET /api/hash/hello
 }
 ```
 
-### Панель аналитика /dashboard
+### Analytics Dashboard at `/dashboard`
 
-Страница `/dashboard` защищена и строит круговые диаграммы на Highcharts. Данные собираются из `GET /api/dashboard`, `GET /api/deposits/stats` и `GET /api/depositors`.
+The protected `/dashboard` page renders charts with Highcharts. It gets its data from `GET /api/dashboard`, `GET /api/deposits/stats`, and `GET /api/depositors`.

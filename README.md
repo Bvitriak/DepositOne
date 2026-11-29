@@ -2,216 +2,212 @@
 
 # DepositOne
 
-**DepositOne** - full-stack веб-приложение для управления банковскими вкладами. Внутренняя платформа сотрудника банка: учёт вкладчиков, вкладов и договоров, аналитика по портфелю, отчёты по денежным потокам и график возврата средств.
+**DepositOne** is a full-stack application for bank staff to manage depositors, deposits, and contracts, analyze portfolios, report on cash flow, and schedule repayments.
 
-Автор: Богдан Витряк, группа ОКБИ-204Б, Московский Технологический Институт.
+Author: Bogdan Vitriak, group OKBI-204B, Moscow Technology Institute.
 
-## Содержание
+## Contents
 
-- [Возможности](#возможности)
-- [Технологический стек](#технологический-стек)
-- [Архитектура](#архитектура)
-- [Быстрый старт](#быстрый-старт)
-- [Переменные окружения](#переменные-окружения)
-- [Порты](#порты)
-- [Начальные данные](#начальные-данные)
-- [Проверка репликации](#проверка-репликации)
-- [Структура проекта](#структура-проекта)
-- [Соответствие требованиям](#соответствие-требованиям)
-- [Дизайн](#дизайн)
-- [Git и коммиты](#git-и-коммиты)
-- [Документация](#документация)
-- [Лицензия](#лицензия)
+- [Features](#features)
+- [Technology stack](#technology-stack)
+- [Architecture](#architecture)
+- [Quick start](#quick-start)
+- [Environment variables](#environment-variables)
+- [Ports](#ports)
+- [Seed data](#seed-data)
+- [Verify replication](#verify-replication)
+- [Project structure](#project-structure)
+- [Requirements](#requirements)
+- [Design](#design)
+- [Branches and commits](#branches-and-commits)
+- [Documentation](#documentation)
+- [License](#license)
 
-## Возможности
+## Features
 
-- Регистрация и вход сотрудников, защита через JWT.
-- Полный CRUD над вкладчиками, вкладами и договорами.
-- Поиск, фильтрация, сортировка и пагинация на уровне запросов к базе.
-- Автоматический расчёт срока вклада, начисленных и итоговых процентов.
-- Пересчёт сумм в выбранную валюту (USD, EUR, RUB).
-- Аналитическая панель `/dashboard` с диаграммами на Highcharts.
-- Отчёты по денежным потокам и доходности вкладчиков.
-- План возврата с расписанием выплат и приоритетами.
-- Профиль `/<username>` с выпуском нового JWT токена.
-- Публичные страницы `/about` (HTML) и `/api/about` (JSON), эндпоинт хеша `/api/hash/{str}`.
-- Резервные ответы при недоступности базы или сервиса.
+- Staff registration and sign-in with JWT authentication.
+- Create, read, update, and delete depositors, deposits, and contracts.
+- Database-level search, filtering, sorting, and pagination.
+- Automatic calculation of deposit terms, accrued interest, and total interest.
+- Amount conversion to USD, EUR, or RUB.
+- Analytics dashboard at `/dashboard` with Highcharts.
+- Cash flow and depositor returns reports.
+- Repayment plans with schedules and priorities.
+- User profiles at `/<username>` with JWT renewal.
+- Public project information at `/about` (HTML) and `/api/about` (JSON), plus a hashing endpoint at `/api/hash/{str}`.
+- Fallback responses when the database or a service is unavailable.
 
-## Технологический стек
+## Technology stack
 
-| Слой | Технологии |
+| Layer | Technologies |
 | --- | --- |
 | Frontend | HTML, CSS, JavaScript, Highcharts |
-| Сервис Core | Python, FastAPI (бизнес-логика) |
-| Сервис Supporting | Python, Flask (API Gateway, отчёты, авторизация) |
-| База данных | PostgreSQL 18, репликация Master-Slave |
-| Авторизация | JWT (HS256) |
-| Доступ к данным | SQL без ORM (psycopg) |
-| Инфраструктура | Docker, Docker Compose, Nginx |
+| Core service | Python, FastAPI (business logic) |
+| Supporting service | Python, Flask (API gateway, reports, authentication) |
+| Database | PostgreSQL 18 with primary–replica replication |
+| Authentication | JWT (HS256) |
+| Data access | SQL via psycopg |
+| Infrastructure | Docker, Docker Compose, Nginx |
 
-## Архитектура
+## Architecture
 
-Приложение состоит из пяти контейнеров. Nginx (порт 8080) отдаёт статику и проксирует запросы `/api/*` в нужный сервис. Сервис Core (FastAPI, 8002) и сервис Supporting (Flask, 8001) работают с базой PostgreSQL: Master на порту 5432 и реплика только для чтения на порту 5433. Оба сервиса построены по слоистой схеме Routes, Controllers, Services, Repositories, Models.
+The application runs in five containers. Nginx (port 8080) serves static assets and proxies requests under `/api/`. The Core service (FastAPI, port 8002) and the Supporting service (Flask, port 8001) use PostgreSQL with a primary on port 5432 and a read-only replica on port 5433. Both services use layers for routes, controllers, services, repositories, and models.
 
-- Core (FastAPI): вкладчики, вклады, договоры, справочники, портфель, план возврата.
-- Supporting (Flask): авторизация, профиль, отчёты, уведомления, панель, about, hash.
+- Core (FastAPI) handles depositors, deposits, contracts, reference data, portfolios, and repayment plans.
+- Supporting (Flask) handles authentication, profiles, reports, notifications, the dashboard, project information, and hashing.
 
-Подробно в [docs/Architecture.md](docs/Architecture.md).
+See [Architecture](docs/Architecture.md) for details.
 
-## Быстрый старт
+## Quick start
 
-Пошаговая настройка от нуля до первого запуска. Другие команды не нужны, всё поднимается через Docker Compose.
+Use Docker Compose to build and run the full application locally.
 
-### 1. Установите Docker
+### 1. Install Docker
 
-Нужны Docker и Docker Compose (входит в Docker Desktop). Docker Desktop должен быть запущен. Проверка версий:
+Install Docker and Docker Compose. Docker Desktop includes both and must be running if you use it. Check the installed versions.
 
 ```bash
 docker --version
 docker compose version
 ```
 
-### 2. Получите проект
+### 2. Clone the repository
 
 ```bash
-git clone https://github.com/Bvitriak/DepositOne.git
+git clone --branch release/v1.0.0 https://github.com/Bvitriak/DepositOne.git
 cd DepositOne
 ```
 
-### 3. Создайте файл .env
+### 3. Create the environment file
 
 ```bash
 cp .env.example .env
 ```
 
-Файл `.env` обязателен: без него база не пройдёт проверку здоровья и сервисы не стартуют.
+Compose uses this file to configure PostgreSQL and the application services.
 
-### 4. Заполните .env
+### 4. Configure the environment
 
-Откройте `.env` и замените все значения `change-me` на свои. Пример:
+Replace every `change-me` value in `.env` with a local value. See [Environment variables](#environment-variables) for each setting.
 
-```
+```dotenv
 POSTGRES_DB=depositone
 POSTGRES_USER=depositone
-POSTGRES_PASSWORD=StrongPass123
-REPLICATION_PASSWORD=StrongReplica123
-JWT_SECRET=6f1c2b9a4e7d0f3a8c5b1e9d2a4f6c8b
+POSTGRES_PASSWORD=<local database password>
+REPLICATION_PASSWORD=<local replication password>
+JWT_SECRET=<generated signing secret>
 ```
 
-`JWT_SECRET` должен быть длинной случайной строкой. Сгенерировать можно так:
+Generate a random value for `JWT_SECRET` with this command.
 
 ```bash
 openssl rand -hex 32
 ```
 
-Назначение каждой переменной - в разделе [Переменные окружения](#переменные-окружения).
-
-### 5. Соберите и запустите
+### 5. Build and start
 
 ```bash
 docker compose up --build
 ```
 
-При первом запуске собираются образы, стартует Master, создаётся схема и тестовые данные (`init.sql`, `seed.sql`), затем реплика делает базовую копию через `pg_basebackup` и поднимается как standby. Это занимает 1-2 минуты. Дождитесь, пока в логах появятся строки о готовности сервисов.
+On the first run, Compose builds the images, starts the primary database, and loads the schema and sample data from `init.sql` and `seed.sql`. The replica takes a base backup with `pg_basebackup` and starts in standby mode. Allow one to two minutes and watch the logs until the services are ready.
 
-### 6. Откройте приложение
+### 6. Open the application
 
-Перейдите на `http://localhost:8080`, зарегистрируйте аккаунт на странице регистрации и войдите.
+Open `http://localhost:8080`, create an account, and sign in.
 
-### Полезные команды
+### Useful commands
 
 ```bash
-docker compose up --build -d   # запуск в фоне
-docker compose ps              # статус контейнеров
-docker compose logs -f         # логи всех сервисов
-docker compose down            # остановка
-docker compose down -v         # остановка с полной очисткой данных БД
+docker compose up --build -d   # Start in the background
+docker compose ps              # Show container status
+docker compose logs -f         # Follow service logs
+docker compose down            # Stop the stack
+docker compose down -v         # Stop the stack and delete its database volumes
 ```
 
-## Переменные окружения
+## Environment variables
 
-Файл `.env` обязателен. Шаблон - [.env.example](.env.example).
+Use [.env.example](.env.example) as the template for `.env`.
 
-| Переменная | Назначение |
+| Variable | Purpose |
 | --- | --- |
-| POSTGRES_DB | Имя базы данных |
-| POSTGRES_USER | Пользователь базы |
-| POSTGRES_PASSWORD | Пароль пользователя базы |
-| REPLICATION_PASSWORD | Пароль роли репликации |
-| JWT_SECRET | Секрет для подписи JWT (общий для сервисов) |
+| POSTGRES_DB | Database name |
+| POSTGRES_USER | Database user |
+| POSTGRES_PASSWORD | Database user password |
+| REPLICATION_PASSWORD | Replication role password |
+| JWT_SECRET | JWT signing secret shared by the services |
 
-## Порты
+## Ports
 
-| Сервис | Внешний порт | Назначение |
+| Service | Host port | Purpose |
 | --- | --- | --- |
-| frontend (Nginx) | 8080 | Веб-интерфейс и шлюз API |
-| core (FastAPI) | 8002 | Сервис бизнес-логики |
-| supporting (Flask) | 8001 | Вспомогательный сервис |
-| db (Master) | 5432 | Основная база данных |
-| db_replica (Slave) | 5433 | Реплика только для чтения |
+| frontend (Nginx) | 8080 | Web UI and API gateway |
+| core (FastAPI) | 8002 | Business logic |
+| supporting (Flask) | 8001 | Supporting service |
+| db (primary) | 5432 | Primary database |
+| db_replica (standby) | 5433 | Read-only replica |
 
-## Начальные данные
+## Seed data
 
-При первом запуске база наполняется тестовыми данными из [database/seed.sql](database/seed.sql): пользователь `admin` (email `admin@depositone.com`, пароль хранится как bcrypt хеш), 5 вкладчиков, 6 вкладов и 3 договора. Для входа зарегистрируйте свой аккаунт на странице регистрации.
+On first startup, [database/seed.sql](database/seed.sql) adds an `admin` user (`admin@depositone.com`) with a bcrypt password hash, five depositors, six deposits, and three contracts. Register your own account to sign in.
 
-## Проверка репликации
+## Verify replication
 
 ```bash
-# на Master: активные подключения репликации
+# Check active replication connections on the primary
 docker compose exec db psql -U depositone -d depositone -c "SELECT client_addr, state FROM pg_stat_replication;"
 
-# на реплике: true означает режим только для чтения
+# Check that the replica is in recovery mode
 docker compose exec db_replica psql -U depositone -d depositone -c "SELECT pg_is_in_recovery();"
 ```
 
-## Структура проекта
+## Project structure
 
-- `backend/core` - сервис Core (FastAPI): controllers, services, repositories, routes, models.
-- `backend/supporting` - сервис Supporting (Flask): те же слои.
-- `database` - init.sql (схема, индексы, справочники), seed.sql, скрипты Master и реплики.
-- `frontend` - HTML, CSS, JavaScript, ассеты.
-- `docs` - документация.
-- `.github` - CI, шаблоны, политики.
-- `docker-compose.yml`, `Dockerfile`, `nginx.conf` - инфраструктура.
+- `backend/core` – Core service (FastAPI) with controllers, services, repositories, routes, and models.
+- `backend/supporting` – Supporting service (Flask) with the same layers.
+- `database` – schema, indexes, reference data, sample data, and replication scripts.
+- `frontend` – HTML, CSS, JavaScript, and assets.
+- `docs` – project documentation.
+- `.github` – CI, templates, and policies.
+- `docker-compose.yml`, `Dockerfile`, and `nginx.conf` – local infrastructure.
 
-## Соответствие требованиям
+## Requirements
 
-Кратко (полная таблица - в [docs/Requirements.md](docs/Requirements.md)):
+The full requirements matrix is in [Requirements](docs/Requirements.md).
 
-- Два сервиса разными фреймворками: Core (FastAPI) и Supporting (Flask).
-- Три связанные сущности: вкладчики, вклады, договоры, схема в 3НФ.
-- Регистрация и вход с JWT, защита маршрутов.
-- Доступ к данным только через SQL, без ORM.
-- Поиск, фильтрация, сортировка и пагинация на уровне БД.
-- CRUD модуль для главных сущностей.
-- Репликация PostgreSQL Master-Slave.
-- Эндпоинты `/dashboard`, `/<username>`, `/about`, `/api/about`, `/api/hash/{str}`.
-- Резервные ответы при сбоях.
+- Two backend services using different frameworks – FastAPI for Core and Flask for Supporting.
+- Three related entities – depositors, deposits, and contracts – in a schema normalized to 3NF.
+- Registration, sign-in, and route protection with JWT.
+- Direct SQL access through psycopg.
+- Database-level search, filtering, sorting, and pagination.
+- CRUD operations for the main entities.
+- PostgreSQL primary–replica replication.
+- Routes at `/dashboard`, `/<username>`, `/about`, `/api/about`, and `/api/hash/{str}`.
+- Fallback responses during outages.
 
-## Дизайн
+## Design
 
-Макет интерфейса опубликован в Figma Community: [DepositOne в Figma](https://www.figma.com/community/file/1683550893869879528).
+The interface design is available in Figma Community. [DepositOne in Figma](https://www.figma.com/community/file/1683550893869879528)
 
-## Git и коммиты
+## Branches and commits
 
-Стратегия ветвления:
+- `main` contains the stable project and README.
+- `dev` integrates completed changes.
+- `feature/<username>/<task-name>` branches off `dev` for individual tasks and merges back into `dev`.
+- `release/vX.Y.Z` is used to prepare a release.
 
-- `main` - финальное состояние проекта и README.
-- `dev` - интеграция реализованных функций.
-- `feature/<username>/<task-name>` - отдельные задачи, создаются от `dev` и вливаются обратно в `dev`.
-- `release/vX.Y` - подготовка к сдаче.
+Keep each commit focused on one logical change. Use English commit messages in the form `<type>: <short description>`, with types such as `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `seed`, and `test`. See [Contributing](.github/CONTRIBUTING.md).
 
-Правила коммитов: один коммит - одно логическое изменение, сообщения на английском, формат `<type>: <short description>` (feat, fix, docs, style, refactor, perf, seed, test). Подробнее - в [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md).
+## Documentation
 
-## Документация
+- [Project overview](docs/ANNOTATION.md)
+- [Requirements and implementation](docs/Requirements.md)
+- [Architecture](docs/Architecture.md)
+- [Database](docs/Database.md)
+- [API reference](docs/Api.md)
+- [User guide](docs/UserGuide.md)
 
-- [Аннотация](docs/ANNOTATION.md)
-- [Требования и их выполнение](docs/Requirements.md)
-- [Архитектура](docs/Architecture.md)
-- [База данных](docs/Database.md)
-- [Справочник API](docs/Api.md)
-- [Руководство пользователя](docs/UserGuide.md)
+## License
 
-## Лицензия
-
-[MIT](LICENSE).
+[MIT](LICENSE)

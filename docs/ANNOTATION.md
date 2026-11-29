@@ -1,79 +1,77 @@
-# Аннотация
+# Project overview
 
-## О проекте
+## About the project
 
-**DepositOne** - это учебное full-stack веб-приложение для управления банковскими
-вкладами. Проект выполнен студентом Богданом Витряком (группа ОКБИ-204Б) для
-Московского Технологического Института.
+**DepositOne** is a full-stack web application for managing bank deposits,
+developed as a student project by Bogdan Vitriak (group OKBI-204B) for the
+Moscow Technology Institute.
 
-Приложение представляет собой внутреннюю платформу сотрудника банка (оператора,
-аналитика), которая закрывает полный цикл работы с депозитными договорами: от
-регистрации карточки клиента до формирования графика возврата средств и просмотра
-аналитики по портфелю.
+The application is an internal platform for bank operators and analysts. It
+covers the full deposit agreement workflow, from creating a customer record to
+generating a repayment schedule and reviewing portfolio analytics.
 
-## Проблема
+## Problem
 
-Работа с вкладами в небольшом финансовом отделе часто ведётся в разрозненных
-таблицах: данные о клиентах, суммах вкладов, процентных ставках и подписанных
-договорах хранятся отдельно и не связаны между собой. Из-за этого возникают
-типичные проблемы:
+Small finance departments often track deposits in separate spreadsheets.
+Customer details, deposit amounts, interest rates, and signed contracts are
+stored separately and have no links between them. This creates several problems.
 
-- дублирование данных о клиенте в нескольких местах;
-- отсутствие единого расчёта процентов и сроков вклада;
-- невозможность быстро оценить структуру портфеля и предстоящие выплаты;
-- ручной поиск договоров, требующих подписания.
+- Customer details are duplicated across records.
+- Interest and deposit terms are calculated inconsistently.
+- Staff cannot quickly assess the portfolio or upcoming payments.
+- Staff must manually find contracts awaiting signature.
 
-## Идея решения
+## Proposed solution
 
-DepositOne объединяет три главные сущности в одну связанную модель данных:
+DepositOne connects three main entities in a single data model.
 
-1. **Вкладчик (Depositor)** - карточка клиента с паспортными и контактными данными.
-2. **Вклад (Deposit)** - открытый депозит, который принадлежит конкретному вкладчику.
-3. **Договор (Contract)** - соглашение, которое оборачивает ровно один вклад.
+1. A **depositor** is a customer record with passport and contact details.
+2. A **deposit** is an opened bank deposit that belongs to a single depositor.
+3. A **contract** is an agreement for exactly one deposit.
 
-Каждый вклад привязан к вкладчику, каждый договор привязан к одному вкладу, а план
-возврата и отчётность выводятся из параметров вклада (сумма, ставка, срок). Такая
-модель убирает дублирование и даёт единый источник правды для расчётов.
+Each deposit belongs to a depositor, and each contract belongs to one deposit.
+Repayment plans and reports use the deposit amount, interest rate, and term.
+This model removes duplication and gives calculations one source of truth.
 
-Поверх модели данных построены рабочие сценарии:
+The application builds these workflows on top of the data model.
 
-- **Аналитическая панель (Dashboard)** со сводкой по портфелю и диаграммами.
-- **Отчёты (Report)** по денежным потокам и доходности вкладчиков.
-- **План возврата (Return Plan)** с расписанием предстоящих выплат и приоритетами.
-- **Уведомления** о ближайших выплатах и договорах, ожидающих подписания.
+- **Dashboard** provides a portfolio summary and charts.
+- **Reports** show cash flow and depositor returns.
+- **Return Plan** shows scheduled repayments and their priorities.
+- **Notifications** show upcoming repayments and contracts awaiting signature.
 
-## Что делает приложение
+## Application features
 
-- Регистрация и вход сотрудников с выдачей JWT токена.
-- Полный набор CRUD операций над вкладчиками, вкладами и договорами.
-- Поиск, фильтрация, сортировка и постраничная выдача на уровне запросов к базе.
-- Автоматический расчёт срока вклада, начисленных и итоговых процентов.
-- Пересчёт сумм в выбранную валюту (USD, EUR, RUB).
-- Аналитическая панель с круговыми диаграммами на Highcharts.
-- Отчёты по денежным потокам за период и по доходности вкладчиков.
-- Публичная страница описания проекта и служебный эндпоинт хеширования строки.
-- Резервные ответы, когда база данных или сервис недоступны.
+- Employee registration and sign-in with JWT issuance.
+- Create, read, update, and delete operations for depositors, deposits, and contracts.
+- Search, filtering, sorting, and pagination in database queries.
+- Automatic calculation of deposit terms, accrued interest, and interest at maturity.
+- Conversion of amounts into the selected currency (USD, EUR, or RUB).
+- Dashboard with Highcharts pie charts.
+- Reports on cash flow by period and depositor returns.
+- Public project description page and a utility endpoint for hashing strings.
+- Fallback responses when a database or service is unavailable.
 
-## Технологический стек
+## Technology stack
 
-| Слой | Технологии |
+| Layer | Technologies |
 | --- | --- |
 | Frontend | HTML, CSS, JavaScript, Highcharts |
-| Сервис Core | Python, FastAPI |
-| Сервис Supporting | Python, Flask |
-| База данных | PostgreSQL 18, репликация Master-Slave |
-| Авторизация | JWT |
-| Доступ к данным | SQL без ORM |
-| Инфраструктура | Docker, Docker Compose, Nginx |
+| Core service | Python, FastAPI |
+| Supporting service | Python, Flask |
+| Database | PostgreSQL 18 with physical streaming replication |
+| Authentication | JWT |
+| Data access | SQL without an ORM |
+| Infrastructure | Docker, Docker Compose, Nginx |
 
-## Роли в проекте
+## Project roles
 
-Проект охватывает две основные роли:
+The project covers two roles.
 
-- **FullStack разработчик** - интерфейсы, серверная логика, API, интеграция
-  фронтенда и бэкенда, выбор стека, контроль качества кода во всех слоях.
-- **Database Engineer** - проектирование схемы и связей, нормализация, сложные
-  запросы, триггеры, индексация и настройка репликации.
+- **Full-stack developer** designs the interfaces, backend logic, and APIs,
+  integrates the frontend and backend, selects the stack, and checks code
+  quality across all layers.
+- **Database engineer** designs the schema and relationships, normalizes the
+  data, writes complex queries and triggers, and configures indexes and replication.
 
-Подробное описание архитектуры, базы данных, API и сценариев использования
-приведено в остальных документах папки [docs](.).
+The other files in [docs](.) cover the architecture, database, API, and user workflows.
