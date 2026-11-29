@@ -1,0 +1,53 @@
+name: GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main, dev]
+    paths:
+      - .github/workflows/pages.yml
+      - site/**
+      - frontend/assets/img/logo.svg
+      - frontend/assets/favicons/favicon.png
+      - frontend/assets/fonts/montserrat/Montserrat-Regular.woff2
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  assemble:
+    name: Build project site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Stage the public site
+        run: |
+          mkdir public
+          cp site/index.html site/style.css site/preview.webp public/
+          cp frontend/assets/img/logo.svg public/
+          cp frontend/assets/favicons/favicon.png public/
+          cp frontend/assets/fonts/montserrat/Montserrat-Regular.woff2 public/montserrat.woff2
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: public
+
+  deploy:
+    name: Publish project site
+    if: github.ref == 'refs/heads/main'
+    needs: assemble
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

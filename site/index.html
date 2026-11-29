@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DepositOne is an educational full-stack app for tracking bank deposits, contracts, and repayments.">
+  <meta name="color-scheme" content="dark">
+  <title>DepositOne</title>
+  <link rel="icon" href="./favicon.png" type="image/png">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="site-header frame">
+    <a class="brand" href="./" aria-label="DepositOne home"><img src="./logo.svg" alt="DepositOne" width="142" height="36"></a>
+    <a href="https://github.com/Bvitriak/DepositOne">Source on GitHub</a>
+  </header>
+  <main class="frame">
+    <section class="intro">
+      <div>
+        <h1>Bank deposits,<br>from opening to repayment</h1>
+        <p>DepositOne is an educational app for tracking depositors, accounts, and contracts. Its dashboard brings together portfolio analytics, cash-flow reports, and upcoming repayments.</p>
+        <a class="action" href="#run">Run locally <span aria-hidden="true">↓</span></a>
+      </div>
+      <figure class="preview">
+        <img src="./preview.webp" width="1600" height="900" alt="The DepositOne interface with its mountain theme and deposit management screens">
+      </figure>
+    </section>
+
+    <section class="setup" id="run" aria-labelledby="run-title">
+      <div>
+        <h2 id="run-title">Run the full app</h2>
+        <p>This website is a project overview. The interactive app runs locally with Docker Compose, Python, and PostgreSQL. Use sample data for this educational project.</p>
+        <a class="guide" href="https://github.com/Bvitriak/DepositOne#быстрый-старт">Read the setup guide <span aria-hidden="true">↗</span></a>
+      </div>
+      <ol>
+        <li>Clone the repository and open its folder.</li>
+        <li>Copy <code>.env.example</code> to <code>.env</code> and set your local credentials.</li>
+        <li>Run <code>docker compose up -d --build</code> and open <code>http://localhost:8080</code>.</li>
+      </ol>
+    </section>
+  </main>
+  <footer class="site-footer frame">
+    <p>DepositOne · Educational project</p>
+    <a href="https://github.com/Bvitriak/DepositOne/releases">Release notes</a>
+  </footer>
+</body>
+</html>

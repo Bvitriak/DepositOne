@@ -1,0 +1,86 @@
+@font-face {
+  font-family: Montserrat;
+  src: url("./montserrat.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  color: #f4f7fb;
+  background: #0b101a;
+  font-family: Montserrat, system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+a { color: inherit; text-underline-offset: 0.2em; }
+a:focus-visible { outline: 2px solid #a9c1ff; outline-offset: 5px; }
+p { margin: 0; }
+
+.frame { width: min(100% - 3rem, 76rem); margin-inline: auto; }
+.site-header, .site-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.5rem;
+  font-size: 0.875rem;
+}
+.site-header { border-bottom: 1px solid #293346; }
+.brand img { display: block; max-width: 100%; object-fit: contain; object-position: left; }
+
+.intro {
+  padding-block: clamp(3rem, 8vw, 7rem);
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(1.75rem, 5vw, 5rem);
+}
+
+h1, h2 { margin: 0 0 1.25rem; line-height: 1.05; letter-spacing: -0.04em; }
+h1 { font-size: clamp(2.25rem, 4.3vw, 4rem); }
+h2 { font-size: clamp(1.75rem, 3vw, 2.5rem); }
+.intro p, .setup p, .site-footer p { color: #b8c4d7; }
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+  padding: 0.7rem 1.15rem;
+  background: #dce7ff;
+  border-radius: 0.35rem;
+  color: #101827;
+  font-weight: 700;
+  text-decoration: none;
+}
+.action:hover { background: #f4f7fb; }
+.preview {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #35435e;
+  border-radius: 0.75rem;
+  background: #182235;
+}
+.preview img { width: 100%; height: auto; display: block; }
+
+.setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 5vw, 4rem);
+  padding-block: clamp(2rem, 4vw, 3.5rem);
+  border-block: 1px solid #293346;
+}
+.guide { display: inline-block; margin-top: 1rem; }
+ol { margin: 0; padding-inline-start: 1.5rem; }
+li + li { margin-top: 0.65rem; }
+code { color: #dce7ff; overflow-wrap: anywhere; }
+
+@media (max-width: 48rem) {
+  .intro, .setup { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 26rem) {
+  .frame { width: calc(100% - 2rem); }
+  .brand img { width: 110px; }
+}
