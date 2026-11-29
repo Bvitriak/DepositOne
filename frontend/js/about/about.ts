@@ -23,7 +23,7 @@ const FALLBACK_ABOUT: AboutDetails = {
   author: "Bogdan Vitriak",
   group: "OKBI-204B",
   organization: "Moscow Technology Institute",
-  version: "1.0",
+  version: "1.1.0",
   license: "MIT",
   stack: [],
   features: [],
