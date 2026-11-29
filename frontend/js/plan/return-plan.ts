@@ -1,31 +1,62 @@
+interface RepaymentPlan {
+  deposit_id: number;
+  deposit_number: string;
+  contract_number: string | null;
+  depositor_id: number;
+  depositor: string;
+  phone: string;
+  email: string;
+  currency: string;
+  amount: number;
+  interest_rate: number;
+  term_months: number;
+  term_end_accruals: number;
+  accrued: number;
+  total_refund: number;
+  start_date: string;
+  payout_date: string;
+}
+
+interface PlanAccrual {
+  number: number;
+  date: string;
+  accrued: number;
+  capitalization: boolean;
+  total: number;
+}
+
+interface RepaymentPlanDetail extends RepaymentPlan {
+  accruals: PlanAccrual[];
+}
+
 const PLAN_LIST_URL = "/pages/plan/return-plans.html";
 const planId = new URLSearchParams(window.location.search).get("id");
 
-function summaryCard(label, value) {
+function planSummaryCard(label: string, value: string) {
   return `<article class="plan-summary-card panel">
     <p class="plan-summary-label">${label}</p>
     <p class="plan-summary-value">${value}</p>
   </article>`;
 }
 
-function summaryCards(plan) {
+function planSummaryCards(plan: RepaymentPlan) {
   const currency = escapeHtml(plan.currency);
   return `<div class="plan-cards">
-    ${summaryCard("To be paid", formatMoney(plan.total_refund) + " " + currency)}
-    ${summaryCard("Principal amount", formatMoney(plan.amount))}
-    ${summaryCard("Accrued", formatMoney(plan.accrued))}
-    ${summaryCard("Term-end accruals", formatMoney(plan.term_end_accruals))}
+    ${planSummaryCard("To be paid", formatMoney(plan.total_refund) + " " + currency)}
+    ${planSummaryCard("Principal amount", formatMoney(plan.amount))}
+    ${planSummaryCard("Accrued", formatMoney(plan.accrued))}
+    ${planSummaryCard("Term-end accruals", formatMoney(plan.term_end_accruals))}
   </div>`;
 }
 
-function refundRow(label, value) {
+function refundRow(label: string, value: string) {
   return `<div class="refund-row">
     <span class="refund-label">${label}</span>
     <span class="refund-value">${value}</span>
   </div>`;
 }
 
-function refundCard(plan) {
+function refundCard(plan: RepaymentPlan) {
   const currency = escapeHtml(plan.currency);
   return `<article class="refund-card panel">
     <p class="refund-title">Refund calculation</p>
@@ -43,7 +74,7 @@ function refundCard(plan) {
   </article>`;
 }
 
-function accrualRow(accrual) {
+function accrualRow(accrual: PlanAccrual) {
   const capitalization = accrual.capitalization
     ? `<img class="accrual-check" src="/assets/img/check.svg" alt="">`
     : "Payout";
@@ -56,7 +87,7 @@ function accrualRow(accrual) {
   </tr>`;
 }
 
-function accrualCard(plan) {
+function accrualCard(plan: RepaymentPlanDetail) {
   return `<article class="accrual-card panel">
     <p class="accrual-title">Accrual history</p>
     <div class="accrual-scroll">
@@ -76,33 +107,33 @@ function accrualCard(plan) {
   </article>`;
 }
 
-function depositorRow(label, value) {
+function planDepositorRow(label: string, value: string) {
   return `<div class="depositor-details-row">
     <span class="depositor-details-label">${label}</span>
     <span class="depositor-details-value">${value}</span>
   </div>`;
 }
 
-function depositorCard(plan) {
+function planDepositorCard(plan: RepaymentPlan) {
   return `<article class="depositor-details-card panel">
     <p class="depositor-details-title">Depositor</p>
     <div class="depositor-details">
-      ${depositorRow("Name", formatText(plan.depositor))}
-      ${depositorRow("Phone", formatText(plan.phone))}
-      ${depositorRow("Email", formatText(plan.email))}
-      ${depositorRow("Deposit ID", formatText(plan.deposit_number))}
-      ${depositorRow("Contract", formatText(plan.contract_number))}
+      ${planDepositorRow("Name", formatText(plan.depositor))}
+      ${planDepositorRow("Phone", formatText(plan.phone))}
+      ${planDepositorRow("Email", formatText(plan.email))}
+      ${planDepositorRow("Deposit ID", formatText(plan.deposit_number))}
+      ${planDepositorRow("Contract", formatText(plan.contract_number))}
     </div>
   </article>`;
 }
 
-function planLayout(plan) {
+function planLayout(plan: RepaymentPlanDetail) {
   return `<div class="plan-layout">
     <div class="plan-main">
       ${refundCard(plan)}
       ${accrualCard(plan)}
     </div>
-    ${depositorCard(plan)}
+    ${planDepositorCard(plan)}
   </div>`;
 }
 
@@ -111,12 +142,12 @@ async function loadPlan() {
     window.location.href = PLAN_LIST_URL;
     return;
   }
-  const plan = await apiReadItem("/api/plans/" + planId, PLAN_LIST_URL);
+  const plan = await apiReadItem<RepaymentPlanDetail>("/api/plans/" + planId, PLAN_LIST_URL);
   if (!plan) {
     return;
   }
-  document.getElementById("summaryCards").innerHTML = summaryCards(plan);
-  document.getElementById("planLayout").innerHTML = planLayout(plan);
+  requireElement("summaryCards").innerHTML = planSummaryCards(plan);
+  requireElement("planLayout").innerHTML = planLayout(plan);
 }
 
 loadPlan();

@@ -1,11 +1,32 @@
-function monthlyStat(label, value) {
+interface RepaymentPlanListResponse extends PaginatedResponse {
+  plans: RepaymentPlan[];
+}
+
+interface PriorityPlan extends Pick<RepaymentPlan, "deposit_id" | "deposit_number" | "depositor" | "currency" | "interest_rate" | "total_refund"> {
+  days_left: number;
+}
+
+interface RepaymentMonthlySummary {
+  amount: number;
+  returns: number;
+  reserve: number | null;
+  tomorrow: number;
+  this_week: number;
+}
+
+interface RepaymentSummaryResponse {
+  monthly: RepaymentMonthlySummary;
+  priority: PriorityPlan[];
+}
+
+function monthlyStat(label: string, value: string | number) {
   return `<div class="monthly-stat panel">
     <p class="monthly-stat-label">${label}</p>
     <p class="monthly-stat-value">${value}</p>
   </div>`;
 }
 
-function monthlyCard(monthly) {
+function monthlyCard(monthly: RepaymentMonthlySummary | typeof EMPTY_MONTHLY) {
   return `<article class="monthly-card panel">
     <div class="monthly-information">
       <p class="monthly-title">Monthly Results</p>
@@ -23,7 +44,7 @@ function monthlyCard(monthly) {
   </article>`;
 }
 
-function priorityCard(plan) {
+function priorityCard(plan: PriorityPlan | undefined) {
   if (!plan) {
     return `<div class="priority-card panel">
       <div class="priority-head">
@@ -62,7 +83,7 @@ function priorityCard(plan) {
   </a>`;
 }
 
-function priorityList(plans) {
+function priorityList(plans: PriorityPlan[]) {
   let cards = "";
   for (let index = 0; index < 4; index = index + 1) {
     cards += priorityCard(plans[index]);
@@ -73,7 +94,7 @@ function priorityList(plans) {
   </section>`;
 }
 
-function planCard(plan) {
+function planCard(plan: RepaymentPlan) {
   return entityCard({
     href: "/pages/plan/return-plan.html?id=" + plan.deposit_id,
     name: plan.deposit_number,
@@ -85,7 +106,7 @@ function planCard(plan) {
   });
 }
 
-function planList(data) {
+function planList(data: RepaymentPlanListResponse) {
   return entityList({
     title: "List of returning plan",
     total: data.total,
@@ -98,18 +119,18 @@ async function loadPlans() {
   await loadList("/api/plans", "planList", planList);
 }
 
-const EMPTY_MONTHLY = { amount: null, returns: "N/A", reserve: null, tomorrow: "N/A", this_week: "N/A" };
+const EMPTY_MONTHLY = { amount: null, returns: "N/A", reserve: null, tomorrow: "N/A", this_week: "N/A" } as const;
 
-async function loadSummary() {
-  const data = await apiRead("/api/plans/summary?" + currencyQuery(), { silent: true });
+async function loadRepaymentSummary() {
+  const data = await apiRead<RepaymentSummaryResponse>("/api/plans/summary?" + currencyQuery(), { silent: true });
   const monthly = data ? data.monthly : EMPTY_MONTHLY;
   const priority = data ? data.priority : [];
-  document.getElementById("monthly").innerHTML = monthlyCard(monthly);
-  document.getElementById("priority").innerHTML = priorityList(priority);
+  requireElement("monthly").innerHTML = monthlyCard(monthly);
+  requireElement("priority").innerHTML = priorityList(priority);
 }
 
-async function loadPage() {
-  await loadSummary();
+async function loadRepaymentPlansPage() {
+  await loadRepaymentSummary();
   await loadPlans();
 }
 
@@ -125,4 +146,4 @@ connectList({
     { value: "name", text: "Depositor" },
   ],
 });
-loadPage();
+loadRepaymentPlansPage();

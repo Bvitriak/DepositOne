@@ -7,7 +7,7 @@
 | Требование | Реализация |
 | --- | --- |
 | Backend: Python, Flask, FastAPI | Core на FastAPI, Supporting на Flask |
-| Frontend: HTML, CSS, JavaScript | Статические страницы в [frontend/](../frontend) |
+| Frontend: HTML, CSS, JavaScript | Static [frontend pages](../frontend) with browser scripts compiled from strict TypeScript |
 | База данных: PostgreSQL 18 | Образ `postgres:18` в [docker-compose.yml](../docker-compose.yml) |
 
 ## Функциональные требования
@@ -67,11 +67,11 @@
 
 ### Эндпоинт /dashboard с диаграммами на Highcharts
 
-Страница `/dashboard` защищена, диаграммы строятся на Highcharts ([dashboard.js](../frontend/js/dashboard/dashboard.js), [dashboard.html](../frontend/pages/dashboard/dashboard.html)).
+Страница `/dashboard` защищена, диаграммы строятся на Highcharts ([dashboard.ts](../frontend/js/dashboard/dashboard.ts), [dashboard.html](../frontend/pages/dashboard/dashboard.html)).
 
 ### Эндпоинт /<username> с информацией и кнопкой обновления токена, защищён
 
-Маршрут `/<username>` (nginx) отдаёт страницу профиля. Данные - из защищённого `GET /api/profile`, обновление токена - `POST /api/profile/token` по кнопке "Release Token" ([profile.js](../frontend/js/profile/profile.js)).
+Маршрут `/<username>` (nginx) отдаёт страницу профиля. Данные - из защищённого `GET /api/profile`, обновление токена - `POST /api/profile/token` по кнопке "Release Token" ([profile.ts](../frontend/js/profile/profile.ts)).
 
 ### Эндпоинт /about (HTML) и /api/about (JSON) из about.json
 
@@ -87,7 +87,7 @@
 | --- | --- |
 | Пользовательские интерфейсы (HTML, CSS, JS) | [frontend/](../frontend) |
 | Работа с фреймворками | FastAPI (Core), Flask (Supporting) |
-| Взаимодействие интерфейса с сервером | [js/shared/request.js](../frontend/js/shared/request.js), Nginx |
+| Взаимодействие интерфейса с сервером | [js/shared/request.ts](../frontend/js/shared/request.ts), Nginx |
 | Серверная логика и API | Слои Controllers, Services, Routes |
 | Работа с базами данных | Слой Repositories, [init.sql](../database/init.sql) |
 | Выбор технологического стека | [ANNOTATION.md](ANNOTATION.md) |

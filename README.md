@@ -41,7 +41,7 @@
 
 | Слой | Технологии |
 | --- | --- |
-| Frontend | HTML, CSS, JavaScript, Highcharts |
+| Frontend | HTML, CSS, TypeScript, Highcharts |
 | Сервис Core | Python, FastAPI (бизнес-логика) |
 | Сервис Supporting | Python, Flask (API Gateway, отчёты, авторизация) |
 | База данных | PostgreSQL 18, репликация Master-Slave |
@@ -182,7 +182,7 @@ docker compose exec db_replica psql -U depositone -d depositone -c "SELECT pg_is
 - `backend/core` - сервис Core (FastAPI): controllers, services, repositories, routes, models.
 - `backend/supporting` - сервис Supporting (Flask): те же слои.
 - `database` - init.sql (схема, индексы, справочники), seed.sql, скрипты Master и реплики.
-- `frontend` - HTML, CSS, JavaScript, ассеты.
+- `frontend` – HTML, CSS, TypeScript, and assets.
 - `docs` - документация.
 - `.github` - CI, шаблоны, политики.
 - `docker-compose.yml`, `Dockerfile`, `nginx.conf` - инфраструктура.

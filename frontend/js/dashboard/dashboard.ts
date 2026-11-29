@@ -1,4 +1,76 @@
-const EMPTY_DEPOSITORS = { depositors: [], total: null };
+type NullableTotals<T> = { [Key in keyof T]: T[Key] | null };
+
+interface DashboardSummary {
+  depositors: number | null;
+  deposits: number | null;
+  active: number | null;
+  portfolio: number | null;
+  percents: number | null;
+}
+
+interface DashboardResponse {
+  summary: DashboardSummary;
+  statuses: NullableTotals<DepositStatusTotals>;
+  currencies: NullableTotals<DepositCurrencyTotals>;
+  depositors: DepositorRecord[];
+}
+
+interface DashboardView {
+  summary: DashboardSummary;
+  statuses: NullableTotals<DepositStatusTotals>;
+  amounts: NullableTotals<DepositCurrencyTotals>;
+  depositors: DepositorRecord[];
+}
+
+interface DashboardSummaryField {
+  key: keyof DashboardSummary;
+  label: string;
+  description: string;
+  money?: boolean;
+}
+
+interface DashboardChartGroup<Key extends string> {
+  key: string;
+  centerLabel: string;
+  share?: boolean;
+  legend: readonly { key: Key; name: string; color: string }[];
+}
+
+interface DashboardLegendItem {
+  name: string;
+  color: string;
+  value: number | null;
+  text: string | null;
+}
+
+declare const Highcharts: {
+  chart(containerId: string, options: {
+    chart: { type: "pie"; backgroundColor: string; margin: [number, number, number, number] };
+    accessibility: { enabled: boolean };
+    title: { text: string };
+    credits: { enabled: boolean };
+    legend: { enabled: boolean };
+    tooltip: {
+      backgroundColor: string;
+      borderColor: string;
+      style: { color: string };
+      headerFormat: string;
+      pointFormat: string;
+      enabled: boolean;
+    };
+    plotOptions: {
+      pie: {
+        innerSize: string;
+        borderWidth: number;
+        dataLabels: { enabled: boolean };
+        states: { hover: { halo: { size: number } } };
+      };
+    };
+    series: { data: { name: string; y: number; color: string }[] }[];
+  }): void;
+} | undefined;
+
+const EMPTY_DEPOSITORS: Pick<DashboardView, "depositors"> & { total: null } = { depositors: [], total: null };
 
 const EMPTY_STATS = {
   total: null,
@@ -8,7 +80,7 @@ const EMPTY_STATS = {
   amounts: { total: null, usd: 0, eur: 0, rub: 0 },
 };
 
-const SUMMARY_FIELDS = [
+const SUMMARY_FIELDS: DashboardSummaryField[] = [
   { key: "depositors", label: "depositors", description: "Total number of depositors" },
   { key: "deposits", label: "deposits", description: "Total number of deposits" },
   { key: "active", label: "Active", description: "Total number of active deposits" },
@@ -37,9 +109,9 @@ const CHART_GROUPS = [
       { key: "rub", name: "RUB", color: "#f4f7fb" },
     ],
   },
-];
+] as const;
 
-function summaryCard(label, description, value) {
+function dashboardSummaryCard(label: string, description: string, value: string | number | null) {
   return `<article class="summary-card panel">
     <div class="summary-card-details">
       <p class="summary-card-label">${label}</p>
@@ -49,11 +121,11 @@ function summaryCard(label, description, value) {
   </article>`;
 }
 
-function paletteColor(name) {
+function paletteColor(name: string) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-function chartCard(containerId, centerValue, centerLabel, legend) {
+function chartCard(containerId: string, centerValue: string | null, centerLabel: string, legend: DashboardLegendItem[]) {
   const rows = legend.map((item) => `<li class="chart-legend-row">
         <span class="chart-legend-name"><span class="chart-legend-marker" style="background:${item.color}"></span>${item.name}</span>
         <span class="chart-legend-value">${item.text ?? "N/A"}</span>
@@ -70,7 +142,7 @@ function chartCard(containerId, centerValue, centerLabel, legend) {
   </article>`;
 }
 
-function drawChart(containerId, legend) {
+function drawChart(containerId: string, legend: DashboardLegendItem[]) {
   if (typeof Highcharts === "undefined") {
     return;
   }
@@ -107,7 +179,7 @@ function drawChart(containerId, legend) {
   });
 }
 
-function topDepositorsSection(depositors) {
+function topDepositorsSection(depositors: DepositorRecord[]) {
   const body = depositors.length === 0
     ? `<div class="no-content"><p class="no-content-text">No Depositors Found</p></div>`
     : depositors.map((depositor) => entityCard({
@@ -131,7 +203,7 @@ function topDepositorsSection(depositors) {
   </section>`;
 }
 
-function summaryValue(field, summary) {
+function summaryValue(field: DashboardSummaryField, summary: DashboardSummary) {
   const value = summary[field.key];
   if (value === null || value === undefined) {
     return null;
@@ -142,62 +214,63 @@ function summaryValue(field, summary) {
   return value;
 }
 
-function chartValueText(value) {
+function chartValueText(value: number | null) {
   if (value === null || value === undefined) {
     return null;
   }
   return String(value);
 }
 
-function sharePercent(value, total) {
+function sharePercent(value: number, total: number) {
   if (!total) {
     return "0%";
   }
   return (value / total * 100).toFixed(1) + "%";
 }
 
-function groupLegend(group, groupData) {
+function buildDashboardChart<Key extends string>(
+  group: DashboardChartGroup<Key>,
+  groupData: Record<Key | "total", number | null>,
+) {
   const total = group.legend.reduce((sum, item) => sum + Number(groupData[item.key] || 0), 0);
-  return group.legend.map((item) => ({
+  const legend = group.legend.map((item) => ({
     name: item.name,
     color: item.color,
     value: groupData[item.key],
     text: group.share ? sharePercent(Number(groupData[item.key] || 0), total) : chartValueText(groupData[item.key]),
   }));
+  const center = group.share ? String(group.legend.length) : chartValueText(groupData.total);
+  return { containerId: "chart-" + group.key, center: center, legend: legend, label: group.centerLabel };
 }
 
-function render(data) {
-  document.getElementById("summary").innerHTML = SUMMARY_FIELDS
-    .map((field) => summaryCard(field.label, field.description, summaryValue(field, data.summary)))
+function renderDashboard(data: DashboardView) {
+  requireElement("summary").innerHTML = SUMMARY_FIELDS
+    .map((field) => dashboardSummaryCard(field.label, field.description, summaryValue(field, data.summary)))
     .join("");
-  const charts = CHART_GROUPS.map((group) => {
-    const groupData = data[group.key];
-    const center = group.share ? String(group.legend.length) : chartValueText(groupData.total);
-    return { containerId: "chart-" + group.key, center: center, legend: groupLegend(group, groupData), label: group.centerLabel };
-  });
-  document.getElementById("status").innerHTML = charts
+  const charts = CHART_GROUPS.map((group) => group.key === "statuses"
+    ? buildDashboardChart(group, data.statuses)
+    : buildDashboardChart(group, data.amounts));
+  requireElement("status").innerHTML = charts
     .map((chart) => chartCard(chart.containerId, chart.center, chart.label, chart.legend))
     .join("");
   charts.forEach((chart) => drawChart(chart.containerId, chart.legend));
-  document.getElementById("depositors").innerHTML = topDepositorsSection(data.depositors);
+  requireElement("depositors").innerHTML = topDepositorsSection(data.depositors);
 }
 
 async function loadDashboard() {
-  const data = await apiRead("/api/dashboard");
+  const data = await apiRead<DashboardResponse>("/api/dashboard");
   if (!data) {
     return;
   }
-  const top = await apiRead("/api/depositors?page=1&page_size=10&sort=created&order=desc", { silent: true }) || EMPTY_DEPOSITORS;
-  const stats = await apiRead("/api/deposits/stats?" + currencyQuery(), { silent: true }) || EMPTY_STATS;
+  const top = await apiRead<DepositorListResponse>("/api/depositors?page=1&page_size=10&sort=created&order=desc", { silent: true }) || EMPTY_DEPOSITORS;
+  const stats = await apiRead<DepositStatsResponse>("/api/deposits/stats?" + currencyQuery(), { silent: true }) || EMPTY_STATS;
   data.depositors = top.depositors.slice(0, 6);
   data.summary.depositors = top.total;
   data.summary.deposits = stats.total;
   data.summary.active = stats.active;
   data.summary.portfolio = stats.amounts.total;
   data.summary.percents = stats.accrued;
-  data.statuses = stats.statuses;
-  data.amounts = stats.amounts;
-  render(data);
+  renderDashboard({ ...data, statuses: stats.statuses, amounts: stats.amounts });
 }
 
 loadDashboard();

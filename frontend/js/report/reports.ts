@@ -1,13 +1,33 @@
-const CASH_FLOW_PERIODS = ["Today", "Month", "Year", "5 Years"];
+const CASH_FLOW_PERIODS = ["Today", "Month", "Year", "5 Years"] as const;
 
-function cashFlowRow(label, value) {
+interface CashFlowRecord {
+  period: typeof CASH_FLOW_PERIODS[number];
+  opening: number | null;
+  inflow: number | null;
+  outflow: number | null;
+  net: number | null;
+}
+
+interface ReportRecord {
+  depositor_id: number;
+  depositor: string;
+  deposits: number;
+  total_amount: number;
+  total_income: number;
+}
+
+interface ReportListResponse extends PaginatedResponse {
+  reports: ReportRecord[];
+}
+
+function cashFlowRow(label: string, value: number | null) {
   return `<div class="cash-flow-row">
     <span class="cash-flow-label">${label}</span>
     <span class="cash-flow-value">${currencyMoney(value)}</span>
   </div>`;
 }
 
-function cashFlowCard(card) {
+function cashFlowCard(card: CashFlowRecord) {
   return `<article class="cash-flow-card panel">
     <p class="cash-flow-period">${escapeHtml(card.period)}</p>
     <div class="cash-flow-content">
@@ -24,7 +44,7 @@ function cashFlowCard(card) {
   </article>`;
 }
 
-function cashFlowSection(cards) {
+function cashFlowSection(cards: CashFlowRecord[]) {
   return `<section class="cash-flow">
     <p class="cash-flow-title">Key cash flow indicators</p>
     <div class="cash-flow-list">${cards.map(cashFlowCard).join("")}</div>
@@ -35,7 +55,7 @@ function emptyCashFlow() {
   return CASH_FLOW_PERIODS.map((period) => ({ period: period, opening: null, inflow: null, outflow: null, net: null }));
 }
 
-function reportCard(report) {
+function reportCard(report: ReportRecord) {
   return entityCard({
     name: report.depositor,
     badge: report.deposits + " DEPOSITS",
@@ -46,7 +66,7 @@ function reportCard(report) {
   });
 }
 
-function reportList(data) {
+function reportList(data: ReportListResponse) {
   return entityList({
     title: "List of Reports",
     total: data.total,
@@ -60,12 +80,12 @@ async function loadReports() {
 }
 
 async function loadCashFlow() {
-  const data = await apiRead("/api/reports/cash-flow?" + currencyQuery(), { silent: true });
+  const data = await apiRead<{ cash_flow: CashFlowRecord[] }>("/api/reports/cash-flow?" + currencyQuery(), { silent: true });
   const cards = data ? data.cash_flow : emptyCashFlow();
-  document.getElementById("cashFlow").innerHTML = cashFlowSection(cards);
+  requireElement("cashFlow").innerHTML = cashFlowSection(cards);
 }
 
-async function loadPage() {
+async function loadReportsPage() {
   await loadCashFlow();
   await loadReports();
 }
@@ -82,4 +102,4 @@ connectList({
     { value: "name", text: "Depositor" },
   ],
 });
-loadPage();
+loadReportsPage();

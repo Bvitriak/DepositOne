@@ -7,10 +7,8 @@
     "types": [],
     "rootDir": "frontend/js",
     "outDir": "dist/js",
-    "allowJs": true,
-    "skipLibCheck": true,
     "strict": true,
     "noEmitOnError": true
   },
-  "include": ["frontend/js/**/*"]
+  "include": ["frontend/js/**/*.ts"]
 }

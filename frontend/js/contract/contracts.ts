@@ -1,7 +1,11 @@
-function contractCard(contract) {
+interface ContractListResponse extends PaginatedResponse {
+  contracts: ContractRecord[];
+}
+
+function contractCard(contract: ContractRecord) {
   return entityCard({
     href: "/pages/contract/contract-card.html?id=" + contract.id,
-    name: "№" + contract.contract_number,
+    name: "#" + contract.contract_number,
     badge: contract.signing_status,
     fields: [
       { label: "ID:", value: contract.contract_code },
@@ -12,7 +16,7 @@ function contractCard(contract) {
   });
 }
 
-function contractList(data) {
+function contractList(data: ContractListResponse) {
   return entityList({
     title: "List of Contracts",
     total: data.total,

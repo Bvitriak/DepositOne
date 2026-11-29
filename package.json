@@ -9,7 +9,7 @@
   "scripts": {
     "build": "node scripts/build.mts && tsc",
     "typecheck": "tsc --noEmit && tsc --project tsconfig.tools.json",
-    "lint": "eslint --flag unstable_native_nodejs_ts_config \"frontend/js/**/*.{ts,js}\" \"scripts/*.mts\" \"tests/*.mts\" eslint.config.mts",
+    "lint": "eslint --flag unstable_native_nodejs_ts_config \"frontend/js/**/*.ts\" \"scripts/*.mts\" \"tests/*.mts\" eslint.config.mts",
     "test": "npm run build && node --test tests/*.test.mts"
   },
   "devDependencies": {

@@ -1,4 +1,8 @@
-function depositCard(deposit) {
+interface DepositListResponse extends PaginatedResponse {
+  deposits: DepositRecord[];
+}
+
+function depositCard(deposit: DepositRecord) {
   return entityCard({
     href: "/pages/deposit/deposit-card.html?id=" + deposit.id,
     name: deposit.depositor,
@@ -13,7 +17,7 @@ function depositCard(deposit) {
   });
 }
 
-function depositList(data) {
+function depositList(data: DepositListResponse) {
   return entityList({
     title: "List of Deposits",
     total: data.total,

@@ -1,8 +1,6 @@
-const CONTRACT_LIST_URL = "/pages/contract/contracts.html";
-
-async function start() {
+async function startNewContract() {
   connectFields(CONTRACT_FIELDS, updateContractForm);
-  await loadDeposits();
+  await loadContractDepositOptions();
 }
 
 connectFormPage({
@@ -12,4 +10,4 @@ connectFormPage({
   collect: collectContract,
 });
 
-start();
+startNewContract();

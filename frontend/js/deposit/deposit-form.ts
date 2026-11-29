@@ -1,4 +1,59 @@
-const DEPOSIT_FIELDS = [
+interface DepositRecord {
+  id: number;
+  deposit_number: string;
+  depositor_id: number;
+  depositor: string;
+  status: string;
+  currency_id: number;
+  currency: string;
+  amount: number;
+  interest_rate: number;
+  start_date: string;
+  end_date: string;
+  term_months: number;
+  term_end_accruals: number;
+  amount_to_be_paid: number;
+  accrued: number;
+  opened: string;
+}
+
+interface DepositStatusTotals {
+  total: number;
+  active: number;
+  pending: number;
+  closed: number;
+  blocked: number;
+}
+
+interface DepositCurrencyTotals {
+  total: number;
+  usd: number;
+  eur: number;
+  rub: number;
+}
+
+interface DepositStatsResponse {
+  total: number;
+  active: number;
+  next_number: string;
+  statuses: DepositStatusTotals;
+  currencies: DepositCurrencyTotals;
+  amounts: DepositCurrencyTotals;
+  accrued: number;
+}
+
+interface DepositPayload {
+  depositor_id: string;
+  currency_id: string;
+  status: string;
+  amount: string;
+  interest_rate: string;
+  start_date: string;
+  end_date: string;
+}
+
+const DEPOSIT_LIST_URL = "/pages/deposit/deposits.html";
+const DEPOSIT_FIELDS: FormRows = [
   [
     { type: "select", id: "depositor_id", label: "Depositor", placeholder: "Choose depositor", required: true },
   ],
@@ -16,10 +71,9 @@ const DEPOSIT_FIELDS = [
   ],
 ];
 
-let depositNumber = "";
-let previewAccrued = null;
+const depositPreview: { number: string; accrued: number | null } = { number: "", accrued: null };
 
-function monthsBetween(startIso, endIso) {
+function monthsBetween(startIso: string, endIso: string) {
   const start = startIso.split("-");
   const end = endIso.split("-");
   let months = (Number(end[0]) - Number(start[0])) * 12 + (Number(end[1]) - Number(start[1]));
@@ -29,13 +83,13 @@ function monthsBetween(startIso, endIso) {
   return months;
 }
 
-function daysBetween(startIso, endIso) {
+function daysBetween(startIso: string, endIso: string) {
   const start = new Date(startIso);
   const end = new Date(endIso);
-  return Math.round((end - start) / 86400000);
+  return Math.round((end.getTime() - start.getTime()) / 86400000);
 }
 
-function termText(months, days) {
+function termText(months: number, days: number) {
   if (months === 0) {
     return days === 1 ? "1 day" : days + " days";
   }
@@ -45,7 +99,7 @@ function termText(months, days) {
   return months + " months";
 }
 
-function collectDeposit() {
+function collectDeposit(): DepositPayload {
   return {
     depositor_id: fieldValue("depositor_id"),
     currency_id: fieldValue("currency_id"),
@@ -57,12 +111,13 @@ function collectDeposit() {
   };
 }
 
-function currencyName() {
-  const select = document.querySelector('[data-select="currency_id"]');
-  return fieldValue("currency_id") ? select.querySelector("[data-text]").textContent : "";
+function depositCurrencyName() {
+  return fieldValue("currency_id")
+    ? requireQuery(document, '[data-select="currency_id"] [data-text]').textContent
+    : "";
 }
 
-function renderPreview() {
+function renderDepositPreview() {
   const values = collectDeposit();
   const amountNumber = Number(values.amount);
   const rateNumber = Number(values.interest_rate);
@@ -78,40 +133,40 @@ function renderPreview() {
     }
   }
   let rows = "";
-  rows += previewRow("Deposit ID", depositNumber);
+  rows += previewRow("Deposit ID", depositPreview.number);
   rows += previewRow("Status", values.status);
   rows += previewRow("Amount", values.amount !== "" ? formatMoney(amountNumber, 2) : "");
-  rows += previewRow("Currency", currencyName());
+  rows += previewRow("Currency", depositCurrencyName());
   rows += previewRow("Term", term !== null ? termText(term, daysBetween(values.start_date, values.end_date)) : "");
   rows += previewRow("Interest rate", values.interest_rate !== "" ? values.interest_rate + "%" : "");
   rows += previewRow("Term-end accruals", accruals !== null ? formatMoney(accruals, 2) : "");
   rows += previewRow("Amount to be paid", toPay !== null ? formatMoney(toPay, 2) : "");
-  if (previewAccrued !== null) {
-    rows += previewRow("Accrued", formatMoney(previewAccrued, 2));
+  if (depositPreview.accrued !== null) {
+    rows += previewRow("Accrued", formatMoney(depositPreview.accrued, 2));
   }
-  document.getElementById("previewRows").innerHTML = rows;
+  requireElement("previewRows").innerHTML = rows;
 }
 
 async function loadDepositOptions() {
-  const depositors = await apiRead("/api/depositors/options");
+  const depositors = await apiRead<{ depositors: { id: number; name: string }[] }>("/api/depositors/options");
   if (!depositors) {
     return;
   }
   fillOptions("depositor_id", depositors.depositors.map((depositor) => ({ value: depositor.id, text: depositor.name })));
-  const currencies = await apiRead("/api/currencies");
+  const currencies = await apiRead<{ currencies: { id: number; code: string }[] }>("/api/currencies");
   if (!currencies) {
     return;
   }
   fillOptions("currency_id", currencies.currencies.map((currency) => ({ value: currency.id, text: currency.code })));
 }
 
-function fillDepositForm(deposit) {
-  document.getElementById("amount").value = deposit.amount;
-  document.getElementById("interest_rate").value = deposit.interest_rate;
+function fillDepositForm(deposit: DepositRecord) {
+  requireQuery<HTMLInputElement>(document, "#amount").value = String(deposit.amount);
+  requireQuery<HTMLInputElement>(document, "#interest_rate").value = String(deposit.interest_rate);
   setSelect("depositor_id", deposit.depositor_id, deposit.depositor);
   setSelect("currency_id", deposit.currency_id, deposit.currency);
   setSelect("status", deposit.status, deposit.status);
   calendars.start_date.setIso(deposit.start_date);
   calendars.end_date.setIso(deposit.end_date);
-  renderPreview();
+  renderDepositPreview();
 }
