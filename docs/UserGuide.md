@@ -1,129 +1,94 @@
-# Руководство пользователя
+# User Guide
 
-Документ описывает работу с интерфейсом DepositOne по всем страницам и сценариям.
+This guide covers the DepositOne interface and its workflows.
 
-## Запуск и вход
+## Start the Application and Sign In
 
-1. Поднимите проект по инструкции из [README](../README.md) (Docker Compose).
-2. Откройте `http://localhost:8080`.
-3. На главной странице нажмите "Get Started" (регистрация) или "Welcome Back"
-   (вход).
+1. Start the project with Docker Compose by following the [README](../README.md).
+2. Open `http://localhost:8080`.
+3. On the home page, select **Get Started** to register or **Welcome Back** to sign in.
 
-После входа токен доступа сохраняется в браузере. Защищённые страницы без токена
-автоматически перенаправляют на страницу входа.
+After you sign in, the browser stores your access token. Protected pages redirect you to the login page if the browser has no token.
 
-## Настройки интерфейса
+## Interface Settings
 
-- **Язык.** Переключается на странице профиля (English / Русский) и применяется ко
-  всему интерфейсу.
-- **Валюта.** Переключается на странице профиля (USD, EUR, RUB). Суммы
-  пересчитываются на сервере по фиксированному курсу.
+- **Language**. Switch between English and Russian on your profile page. Your choice applies to the entire interface.
+- **Currency**. Select USD, EUR, or RUB on your profile page. The server converts amounts at a fixed exchange rate.
 
-## Главная страница
+## Home Page
 
-Обзор возможностей платформы: аналитика, вкладчики, вклады, договоры, отчёты, план
-возврата. Верхнее меню и подвал дают быстрый переход к разделам, странице About,
-API и поддержке.
+The home page introduces the dashboard, depositors, deposits, contracts, reports, and repayment plans. The navigation menu and footer link to these sections and to the About, API, and Support pages.
 
-## Регистрация, вход и сброс пароля
+## Registration, Login, and Password Reset
 
-- **Регистрация.** Укажите имя пользователя, email и пароль. После успешной
-  регистрации выдаётся токен и открывается рабочая область.
-- **Вход.** Email и пароль. Кнопка с иконкой глаза показывает или скрывает пароль.
-- **Сброс пароля.** Сначала проверяется наличие аккаунта по email, затем задаётся
-  новый пароль.
+- **Registration**. Enter your username, email, and password. After registration, the app issues an access token and opens the workspace.
+- **Login**. Enter your email and password. Select the eye icon to show or hide the password.
+- **Password reset**. The app checks for an account using the email address. You can then set a new password.
 
-## Аналитическая панель (Dashboard)
+## Dashboard
 
-Доступна по адресу `/dashboard` (защищена). Содержит:
+Sign in to open `/dashboard`. The page shows the following information.
 
-- сводные карточки: число вкладчиков, число вкладов, активные вклады, стоимость
-  портфеля, начисленные проценты;
-- круговые диаграммы на Highcharts: распределение вкладов по статусам и структура
-  портфеля по валютам;
-- список топ вкладчиков с переходом в карточку.
+- Summary cards for the total number of depositors, total deposits, active deposits, portfolio value, and accrued interest.
+- Highcharts pie charts for deposits by status and portfolio value by currency.
+- A list of top depositors with links to their records.
 
-Если сервис недоступен, показатели отображаются как `N/A`.
+If a service is unavailable, the affected figures appear as `N/A`.
 
-## Вкладчики (Depositor)
+## Depositors (Depositor)
 
-- **Список.** Поиск по имени, email, стране, адресу и дате рождения. Сортировка (по
-  дате создания, имени, стране, дате рождения). Пагинация (10, 25, 50 на страницу).
-- **Создание.** Имя, фамилия, дата рождения (кастомный календарь), страна,
-  паспорт, ИНН, телефон, email, адрес. Возраст должен быть 18 лет и старше.
-  Паспорт, ИНН и email уникальны.
-- **Карточка.** Просмотр данных, число активных вкладов, дата открытия,
-  редактирование и удаление. Удалить можно только вкладчика без вкладов.
+- **List**. Search by name, email, country, address, or date of birth. Sort by creation date, name, country, or date of birth. Choose 10, 25, or 50 results per page.
+- **Create**. Enter the first and last names, date of birth using the calendar, country, passport number, tax identification number (TIN), phone, email, and address. Depositors must be at least 18 years old. The passport number, TIN, and email must each be unique.
+- **Record**. View and edit the depositor's details. The page also shows the active deposit count and record creation date. Deletion is available only when the depositor has no deposits.
 
-## Вклады (Deposit)
+## Deposits (Deposit)
 
-- **Список.** Поиск по имени вкладчика, номеру вклада, статусу, валюте и сумме.
-  Фильтр по статусу (Active, Pending, Closed, Blocked). Сортировка (дата, имя,
-  сумма, ставка, дата окончания). Пагинация.
-- **Создание.** Выбор вкладчика и валюты, статус, сумма, процентная ставка (0-100),
-  даты начала и окончания (два календаря). Дата окончания должна быть позже даты
-  начала.
-- **Карточка.** Автоматический расчёт срока в месяцах, начисленных процентов на
-  текущую дату, итоговых процентов и суммы к выплате. Удалить можно только вклад
-  без договора.
+- **List**. Search by depositor name, deposit number, status, currency, or amount. Filter by **Active**, **Pending**, **Closed**, or **Blocked**. Sort by creation date, depositor name, amount, interest rate, or end date. Use pagination to browse results.
+- **Create**. Select a depositor and currency. Enter the status, amount, interest rate (0–100), and start and end dates. The end date must be later than the start date.
+- **Record**. See the calculated term in months, interest accrued to date, interest at maturity, and the amount due. You can delete a deposit only if it has no contract.
 
-## Договоры (Contract)
+## Contracts (Contract)
 
-- **Список.** Поиск по номеру договора, номеру вклада, имени вкладчика, статусу
-  подписания и дате. Фильтр по статусу (Signed, Pending, Rejected). Сортировка и
-  пагинация.
-- **Создание.** Выбор вклада (на один вклад - один договор), дата договора, статус
-  подписания, описание и особые условия. Номер договора формируется автоматически.
-- **Карточка.** Данные договора и связанного вклада, редактирование, удаление.
+- **List**. Search by contract number, deposit number, depositor name, signing status, or date. Filter by **Signed**, **Pending**, or **Rejected**. Use sorting and pagination to browse results.
+- **Create**. Select a deposit, then enter the contract date, signing status, description, and special conditions. Each deposit can have one contract. The app generates the contract number.
+- **Record**. View the contract and related deposit details. Edit or delete the contract from this page.
 
-## Отчёты (Report)
+## Reports (Report)
 
-Раздел показывает:
+The page shows cash flow and reports by depositor.
 
-- карточки денежных потоков (Cash Flow) по периодам: сегодня, месяц, год, 5 лет
-  (входящие, исходящие, остаток, чистый поток);
-- поиск и список отчётов по вкладчикам с числом вкладов, суммой и доходом.
+- Cash flow cards show opening balance, inflow, outflow, and net cash flow for today, the month, the year, and five years.
+- The searchable depositor report list shows the number of deposits, total amount, and income for each depositor.
 
-Суммы выводятся в выбранной валюте.
+Amounts use your selected currency.
 
-## План возврата (Return Plan)
+## Repayment Plans (Return Plan)
 
-- **Список планов.** Активные вклады с датой выплаты, суммой к возврату и ставкой.
-  Поиск, сортировка, пагинация.
-- **Сводка.** Итоги месяца (сумма к возврату, число возвратов, резерв ликвидности,
-  выплаты завтра и на этой неделе) и приоритетные вклады по близости даты выплаты.
-- **Карточка плана.** График начислений с капитализацией по месяцам и итоговой
-  суммой возврата.
+- **Plan list**. Browse active deposits with their payout dates, amounts due, and interest rates. Use search, sorting, and pagination.
+- **Summary**. See the total amount due this month, the number of repayments, the liquidity reserve, and payments due tomorrow or this week. The priority list highlights deposits with the nearest payout dates.
+- **Plan details**. View the monthly accrual schedule with capitalization and the total repayment amount.
 
-## Профиль `/<username>`
+## Profile at `/<username>`
 
-Страница профиля доступна по адресу `/<имя_пользователя>` и защищена.
+Sign in to open your profile at `/<username>`.
 
-- Карточка пользователя: идентификатор, ник, email, статус, дата создания, дата
-  последнего входа.
-- Сводка портфеля и операций по договорам.
-- Переключатели языка и валюты.
-- Блок JWT токена: кнопка "Release Token" выпускает новый токен, кнопка "Copy"
-  копирует его в буфер обмена. Новый токен сразу становится активным.
+- The profile card shows your account ID, nickname, email, status, creation date, and last sign-in date.
+- The portfolio summary shows portfolio figures and contract activity.
+- The settings area contains the language and currency switches.
+- Select **Release Token** to issue a new JWT or **Copy** to copy it to the clipboard. The new token becomes active immediately.
 
-## О проекте (About)
+## About
 
-Страница `/about` показывает описание проекта, список возможностей, технологический
-стек и метаданные (автор, группа, организация, версия, лицензия). Данные приходят из
-`/api/about`. Если сервис недоступен, отображается встроенный резервный текст.
+The `/about` page shows the project description, features, technology stack, author, group, organization, version, and license. It loads data from `/api/about` and displays built-in text if the service is unavailable.
 
-## Страница API
+## API Page
 
-Список всех эндпоинтов приложения с методом, путём, областью (модуль), сервисом и
-признаком защиты. Путь можно скопировать по клику.
+The API page lists application endpoints with their HTTP methods, paths, modules, services, and authentication requirements. Select an endpoint path to copy it.
 
-## Поддержка (Support)
+## Support
 
-Публичная форма обращения. Кнопка "Send Ticket" открывает почтовый клиент с
-подготовленным письмом на адрес поддержки (отдельного бэкенда у формы нет).
+The public support form prepares an email to the support address. Select **Send Ticket** to open it in your email client. The form has no separate backend.
 
-## Страница ошибки
+## Error Page
 
-Служебная страница показывает код ошибки из параметра `?code=`. На неё ведут
-ответы `404` и `5xx` (недоступность сервиса или внутренняя ошибка). Ошибки
-валидации (`4xx`) показываются прямо на форме.
+The error page displays the status code from the `?code=` query parameter. The app opens this page after a `404` or `5xx` response. Forms display validation errors (`4xx`) directly.
