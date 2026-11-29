@@ -2,6 +2,8 @@
 
 # DepositOne
 
+[Project website](https://bvitriak.github.io/DepositOne/) · [Run the full app locally](#быстрый-старт)
+
 **DepositOne** - full-stack веб-приложение для управления банковскими вкладами. Внутренняя платформа сотрудника банка: учёт вкладчиков, вкладов и договоров, аналитика по портфелю, отчёты по денежным потокам и график возврата средств.
 
 Автор: Богдан Витряк, группа ОКБИ-204Б, Московский Технологический Институт.
@@ -41,7 +43,7 @@
 
 | Слой | Технологии |
 | --- | --- |
-| Frontend | HTML, CSS, JavaScript, Highcharts |
+| Frontend | HTML, CSS, TypeScript, Highcharts |
 | Сервис Core | Python, FastAPI (бизнес-логика) |
 | Сервис Supporting | Python, Flask (API Gateway, отчёты, авторизация) |
 | База данных | PostgreSQL 18, репликация Master-Slave |
@@ -57,6 +59,19 @@
 - Supporting (Flask): авторизация, профиль, отчёты, уведомления, панель, about, hash.
 
 Подробно в [docs/Architecture.md](docs/Architecture.md).
+
+## Frontend checks
+
+Use Node.js 24 or newer for local frontend work. Docker Compose builds the same static files in its frontend image.
+
+```sh
+npm ci
+npm run typecheck
+npm run lint
+npm test
+```
+
+`npm run build` writes the deployable HTML, CSS, assets, and browser scripts to `dist/`.
 
 ## Быстрый старт
 
@@ -169,7 +184,7 @@ docker compose exec db_replica psql -U depositone -d depositone -c "SELECT pg_is
 - `backend/core` - сервис Core (FastAPI): controllers, services, repositories, routes, models.
 - `backend/supporting` - сервис Supporting (Flask): те же слои.
 - `database` - init.sql (схема, индексы, справочники), seed.sql, скрипты Master и реплики.
-- `frontend` - HTML, CSS, JavaScript, ассеты.
+- `frontend` – HTML, CSS, TypeScript, and assets.
 - `docs` - документация.
 - `.github` - CI, шаблоны, политики.
 - `docker-compose.yml`, `Dockerfile`, `nginx.conf` - инфраструктура.

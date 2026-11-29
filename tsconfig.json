@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "Preserve",
+    "moduleDetection": "legacy",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": [],
+    "rootDir": "frontend/js",
+    "outDir": "dist/js",
+    "strict": true,
+    "noEmitOnError": true
+  },
+  "include": ["frontend/js/**/*.ts"]
+}
