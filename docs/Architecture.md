@@ -92,13 +92,13 @@
 
 ## Взаимодействие фронтенда и бэкенда
 
-Фронтенд - набор статических страниц без сборщика. Логика вынесена в общие модули в [frontend/js/shared](../frontend/js/shared):
+The TypeScript compiler emits classic browser scripts into `dist/js/`. Docker copies the built frontend into the Nginx image. Shared logic lives in [frontend/js/shared](../frontend/js/shared).
 
-- `request.js` - обёртки над `fetch`. Добавляет токен, обрабатывает `401` (переход на вход) и сетевые сбои.
-- `list.js` - универсальный список: поиск, сортировка, фильтр, пагинация и резервный блок.
-- `layout.js` - общая шапка, меню и подвал.
-- `language.js` - переключение языка интерфейса (English / Русский).
-- `currency.js`, `format.js` - валюта и форматирование.
+- `request.ts` - обёртки над `fetch`. Добавляет токен, обрабатывает `401` (переход на вход) и сетевые сбои.
+- `list.ts` - универсальный список: поиск, сортировка, фильтр, пагинация и резервный блок.
+- `layout.ts` - общая шапка, меню и подвал.
+- `language.ts` - переключение языка интерфейса (English / Русский).
+- `currency.ts`, `format.ts` - валюта и форматирование.
 
 Токен доступа хранится в `localStorage` и подставляется в каждый защищённый запрос.
 

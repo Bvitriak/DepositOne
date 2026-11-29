@@ -1,4 +1,4 @@
-function depositorCard(depositor) {
+function depositorCard(depositor: DepositorRecord) {
   return entityCard({
     href: "/pages/depositor/depositor-card.html?id=" + depositor.id,
     name: depositor.first_name + " " + depositor.last_name,
@@ -12,7 +12,7 @@ function depositorCard(depositor) {
   });
 }
 
-function depositorList(data) {
+function depositorList(data: DepositorListResponse) {
   return entityList({
     title: "List of Depositors",
     total: data.total,

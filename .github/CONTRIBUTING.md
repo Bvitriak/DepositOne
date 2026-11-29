@@ -12,7 +12,7 @@ replication.
 - `backend/core` - Core service (FastAPI): business logic and main entities.
 - `backend/supporting` - Supporting service (Flask): API gateway, reports, auth,
   notifications.
-- `frontend` - HTML, CSS, JavaScript, assets.
+- `frontend` – HTML, CSS, TypeScript, and assets.
 - `database` - schema, seed data, replication scripts.
 
 Both services follow the same layered structure:

@@ -58,7 +58,7 @@ DepositOne объединяет три главные сущности в одн
 
 | Слой | Технологии |
 | --- | --- |
-| Frontend | HTML, CSS, JavaScript, Highcharts |
+| Frontend | HTML, CSS, TypeScript, Highcharts |
 | Сервис Core | Python, FastAPI |
 | Сервис Supporting | Python, Flask |
 | База данных | PostgreSQL 18, репликация Master-Slave |

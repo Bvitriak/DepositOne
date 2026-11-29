@@ -1,7 +1,5 @@
-const DEPOSITOR_LIST_URL = "/pages/depositor/depositors.html";
-
-async function start() {
-  connectFields(DEPOSITOR_FIELDS, renderPreview);
+async function startNewDepositor() {
+  connectFields(DEPOSITOR_FIELDS, renderDepositorPreview);
   await loadCountries();
 }
 
@@ -12,4 +10,4 @@ connectFormPage({
   collect: collectDepositor,
 });
 
-start();
+startNewDepositor();
