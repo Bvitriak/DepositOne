@@ -5,10 +5,10 @@
   "author": "Bogdan Vitriak",
   "group": "OKBI-204B",
   "organization": "Moscow Technology Institute",
-  "version": "1.0",
+  "version": "1.1.0",
   "license": "MIT",
   "stack": [
-    { "layer": "Frontend", "tools": "HTML, CSS, JavaScript, Highcharts" },
+    { "layer": "Frontend", "tools": "HTML, CSS, TypeScript, Highcharts" },
     { "layer": "Core service", "tools": "Python, FastAPI" },
     { "layer": "Supporting service", "tools": "Python, Flask" },
     { "layer": "Database", "tools": "PostgreSQL 18" },
