@@ -1,4 +1,32 @@
-function goToError(code) {
+interface ApiRequestOptions {
+  method?: "GET" | "POST" | "PUT" | "DELETE";
+  body?: string;
+  expectedStatuses?: readonly number[];
+  silent?: boolean;
+}
+
+interface ApiErrorResponse {
+  error?: string;
+  deletable?: boolean;
+}
+
+interface AccessTokenResponse {
+  access_token: string;
+}
+
+type AuthRequestBodies = {
+  "/api/login": { email: string; password: string };
+  "/api/register": { username: string; email: string; password: string };
+  "/api/reset-password/check": { email: string };
+  "/api/reset-password/confirm": { email: string; password: string };
+};
+
+async function readApiJson<T>(response: Response): Promise<T> {
+  const data: unknown = await response.json();
+  return data as T;
+}
+
+function goToError(code: number) {
   window.location.href = "/pages/error/error.html?code=" + code;
 }
 
@@ -7,14 +35,13 @@ function goToLogin() {
   window.location.href = "/pages/auth/login.html";
 }
 
-async function apiRequest(path, options) {
-  const settings = options || {};
+async function apiRequest(path: string, settings: ApiRequestOptions = {}): Promise<Response | null> {
   const token = localStorage.getItem("access_token");
   if (!token) {
     goToLogin();
     return null;
   }
-  const headers = { Authorization: "Bearer " + token };
+  const headers: Record<string, string> = { Authorization: "Bearer " + token };
   if (settings.body) {
     headers["Content-Type"] = "application/json";
   }
@@ -41,15 +68,15 @@ async function apiRequest(path, options) {
   return null;
 }
 
-async function apiRead(path, options) {
+async function apiRead<T>(path: string, options?: ApiRequestOptions): Promise<T | null> {
   const response = await apiRequest(path, options);
   if (!response) {
     return null;
   }
-  return response.json();
+  return readApiJson<T>(response);
 }
 
-async function apiReadItem(path, listUrl) {
+async function apiReadItem<T>(path: string, listUrl: string): Promise<T | null> {
   const response = await apiRequest(path, { expectedStatuses: [404] });
   if (!response) {
     return null;
@@ -58,10 +85,10 @@ async function apiReadItem(path, listUrl) {
     window.location.href = listUrl;
     return null;
   }
-  return response.json();
+  return readApiJson<T>(response);
 }
 
-async function publicPost(path, body) {
+async function publicPost<P extends keyof AuthRequestBodies>(path: P, body: AuthRequestBodies[P]): Promise<Response | null> {
   let response;
   try {
     response = await fetch(path, {

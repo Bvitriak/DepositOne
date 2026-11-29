@@ -1,6 +1,48 @@
-const calendars = {};
+interface FormFieldBase {
+  id: string;
+  label: string;
+  placeholder: string;
+  required?: boolean;
+}
 
-function textFieldMarkup(field) {
+interface TextFormField extends FormFieldBase {
+  type?: "text";
+  inputMode?: "decimal" | "numeric";
+  readonly?: boolean;
+  preview?: boolean;
+  hint?: string;
+}
+
+interface TextareaFormField extends FormFieldBase {
+  type: "textarea";
+}
+
+interface SelectFormField extends FormFieldBase {
+  type: "select";
+  options?: readonly string[];
+}
+
+interface DateFormField extends FormFieldBase {
+  type: "date";
+  blockFuture?: boolean;
+}
+
+type FormField = TextFormField | TextareaFormField | SelectFormField | DateFormField;
+type FormRows = readonly (readonly FormField[])[];
+
+interface FormPageOptions {
+  apiPath: string;
+  listUrl: string;
+  itemId?: string | null;
+  fields: FormRows;
+  collect: () => object;
+  restore?: () => void;
+  onConflict?: (response: ApiErrorResponse) => string;
+}
+
+const calendars: Record<string, ReturnType<typeof attachCalendar>> = {};
+
+function textFieldMarkup(field: TextFormField) {
   const inputMode = field.inputMode ? ` inputmode="${field.inputMode}"` : "";
   const readonly = field.readonly ? " readonly" : ' autocomplete="off"';
   const preview = field.preview ? " data-preview" : "";
@@ -11,14 +53,14 @@ function textFieldMarkup(field) {
     </div>`;
 }
 
-function textareaFieldMarkup(field) {
+function textareaFieldMarkup(field: TextareaFormField) {
   return `<div class="field">
       <label class="field-label" for="${field.id}">${field.label}</label>
       <textarea class="field-control field-textarea" id="${field.id}" placeholder="${field.placeholder}"></textarea>
     </div>`;
 }
 
-function selectFieldMarkup(field) {
+function selectFieldMarkup(field: SelectFormField) {
   const options = (field.options || [])
     .map((option) => `<li class="field-option" data-value="${option}">${option}</li>`)
     .join("");
@@ -35,7 +77,7 @@ function selectFieldMarkup(field) {
     </div>`;
 }
 
-function dateFieldMarkup(field) {
+function dateFieldMarkup(field: DateFormField) {
   const blockFuture = field.blockFuture ? " data-block-future" : "";
   return `<div class="field">
       <span class="field-label">${field.label}</span>
@@ -50,7 +92,7 @@ function dateFieldMarkup(field) {
     </div>`;
 }
 
-function fieldMarkup(field) {
+function fieldMarkup(field: FormField) {
   if (field.type === "select") {
     return selectFieldMarkup(field);
   }
@@ -63,14 +105,14 @@ function fieldMarkup(field) {
   return textFieldMarkup(field);
 }
 
-function renderFields(rows) {
+function renderFields(rows: FormRows) {
   const markup = rows
     .map((row) => `<div class="form-row">${row.map(fieldMarkup).join("")}</div>`)
     .join("");
-  document.getElementById("formStatus").insertAdjacentHTML("beforebegin", markup);
+  requireElement("formStatus").insertAdjacentHTML("beforebegin", markup);
 }
 
-function previewRow(label, value) {
+function previewRow(label: string, value: unknown) {
   const shown = value === "" || value === null || value === undefined ? "–" : value;
   return `<div class="data-card-row">
     <span class="data-card-label">${label}</span>
@@ -78,41 +120,45 @@ function previewRow(label, value) {
   </div>`;
 }
 
-function fieldValue(id) {
-  return document.getElementById(id).value.trim();
+function fieldValue(id: string) {
+  const field = requireElement(id);
+  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) {
+    throw new Error(`Expected a form field at #${id}`);
+  }
+  return field.value.trim();
 }
 
-function setSelect(name, value, label) {
-  const select = document.querySelector(`[data-select="${name}"]`);
-  select.querySelector("input[type=hidden]").value = value;
-  select.querySelector("[data-text]").textContent = label;
+function setSelect(name: string, value: string | number, label: string) {
+  const select = requireQuery(document, `[data-select="${name}"]`);
+  requireQuery<HTMLInputElement>(select, "input[type=hidden]").value = String(value);
+  requireQuery(select, "[data-text]").textContent = label;
 }
 
-function fillOptions(name, options) {
-  document.querySelector(`[data-select="${name}"] [data-options]`).innerHTML = options
+function fillOptions(name: string, options: readonly { value: string | number; text: string }[]) {
+  requireQuery(document, `[data-select="${name}"] [data-options]`).innerHTML = options
     .map((option) => `<li class="field-option" data-value="${option.value}">${escapeHtml(option.text)}</li>`)
     .join("");
 }
 
-function openSelect(select, open) {
+function openSelect(select: Element, open: boolean) {
   select.classList.toggle("open", open);
-  select.querySelector("[data-trigger]").setAttribute("aria-expanded", String(open));
+  requireQuery(select, "[data-trigger]").setAttribute("aria-expanded", String(open));
 }
 
-function closePopups(keepSelect, keepCalendar) {
+function closePopups(keepSelect: Element | null, keepCalendar: Element | null) {
   document.querySelectorAll("[data-select]").forEach((select) => {
     if (select !== keepSelect) {
       openSelect(select, false);
     }
   });
-  document.querySelectorAll("[data-calendar]").forEach((root) => {
-    if (root !== keepCalendar) {
-      calendars[root.dataset.calendar].close();
+  document.querySelectorAll<HTMLElement>("[data-calendar]").forEach((root) => {
+    if (root !== keepCalendar && root.dataset.calendar) {
+      calendars[root.dataset.calendar]?.close();
     }
   });
 }
 
-function connectFields(rows, onChange) {
+function connectFields(rows: FormRows, onChange: (id: string) => void) {
   renderFields(rows);
 
   document.querySelectorAll("[data-preview]").forEach((input) => {
@@ -120,27 +166,32 @@ function connectFields(rows, onChange) {
   });
 
   document.querySelectorAll("[data-select]").forEach((select) => {
-    select.querySelector("[data-trigger]").addEventListener("click", () => {
+    requireQuery(select, "[data-trigger]").addEventListener("click", () => {
       openSelect(select, !select.classList.contains("open"));
     });
-    select.querySelector("[data-options]").addEventListener("click", (event) => {
-      const option = event.target.closest(".field-option");
-      if (!option) {
+    requireQuery(select, "[data-options]").addEventListener("click", (event) => {
+      const option = event.target instanceof Element ? event.target.closest<HTMLElement>(".field-option") : null;
+      const id = select.getAttribute("data-select");
+      if (option?.dataset.value === undefined || id === null) {
         return;
       }
-      select.querySelector("input[type=hidden]").value = option.dataset.value;
-      select.querySelector("[data-text]").textContent = option.textContent;
+      requireQuery<HTMLInputElement>(select, "input[type=hidden]").value = option.dataset.value;
+      requireQuery(select, "[data-text]").textContent = option.textContent;
       openSelect(select, false);
-      onChange(select.dataset.select);
+      onChange(id);
     });
   });
 
-  document.querySelectorAll("[data-calendar]").forEach((root) => {
-    calendars[root.dataset.calendar] = attachCalendar(root, () => onChange(root.dataset.calendar));
+  document.querySelectorAll<HTMLElement>("[data-calendar]").forEach((root) => {
+    const id = root.dataset.calendar;
+    if (id) {
+      calendars[id] = attachCalendar(root, () => onChange(id));
+    }
   });
 
   document.addEventListener("click", (event) => {
-    closePopups(event.target.closest("[data-select]"), event.target.closest("[data-calendar]"));
+    const target = event.target instanceof Element ? event.target : null;
+    closePopups(target?.closest("[data-select]") ?? null, target?.closest("[data-calendar]") ?? null);
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
@@ -151,21 +202,21 @@ function connectFields(rows, onChange) {
   onChange("");
 }
 
-function focusField(id) {
-  const calendar = document.querySelector(`[data-calendar="${id}"] [data-trigger]`);
+function focusField(id: string) {
+  const calendar = document.querySelector<HTMLElement>(`[data-calendar="${id}"] [data-trigger]`);
   if (calendar) {
     calendar.focus();
     return;
   }
-  const select = document.querySelector(`[data-select="${id}"] [data-trigger]`);
+  const select = document.querySelector<HTMLElement>(`[data-select="${id}"] [data-trigger]`);
   if (select) {
     select.focus();
     return;
   }
-  document.getElementById(id).focus();
+  requireElement(id).focus();
 }
 
-function firstEmptyField(rows) {
+function firstEmptyField(rows: FormRows) {
   for (const row of rows) {
     for (const field of row) {
       if (field.required && fieldValue(field.id) === "") {
@@ -176,9 +227,9 @@ function firstEmptyField(rows) {
   return null;
 }
 
-function connectFormPage(options) {
-  const form = document.getElementById("entityForm");
-  const status = document.getElementById("formStatus");
+function connectFormPage(options: FormPageOptions) {
+  const form = requireElement("entityForm");
+  const status = requireElement("formStatus");
   const deleteButton = document.getElementById("deleteButton");
   const itemPath = options.itemId ? options.apiPath + "/" + options.itemId : options.apiPath;
 
@@ -200,16 +251,16 @@ function connectFormPage(options) {
       return;
     }
     if (response.status === 400) {
-      const data = await response.json();
+      const data = await readApiJson<ApiErrorResponse>(response);
       status.textContent = data.error || "Please check the form";
       return;
     }
     window.location.href = options.listUrl;
   });
 
-  document.getElementById("cancelButton").addEventListener("click", () => {
+  requireElement("cancelButton").addEventListener("click", () => {
     if (options.itemId) {
-      options.restore();
+      options.restore?.();
       status.textContent = "";
       return;
     }
@@ -225,8 +276,8 @@ function connectFormPage(options) {
       return;
     }
     if (response.status === 409) {
-      const data = await response.json();
-      status.textContent = options.onConflict(data);
+      const data = await readApiJson<ApiErrorResponse>(response);
+      status.textContent = options.onConflict?.(data) ?? data.error ?? "Conflict";
       return;
     }
     window.location.href = options.listUrl;

@@ -1,15 +1,67 @@
+interface PaginatedResponse {
+  page: number;
+  pages: number;
+  page_size: number;
+  total: number;
+}
+
+interface ListOption {
+  value: string;
+  text: string;
+}
+
+interface ListOptions {
+  containerId: string;
+  placeholder: string;
+  reload: () => void;
+  sortOptions?: readonly ListOption[];
+  sortOrder?: "asc" | "desc";
+  filterOptions?: readonly ListOption[];
+}
+
+interface ListState {
+  search: string;
+  page: number;
+  pageSize: number;
+  pages: number;
+  sort: string;
+  order: "asc" | "desc";
+  sortOptions: readonly ListOption[];
+  filter: string;
+  filterOptions: readonly ListOption[];
+}
+
+interface EntityCardOptions {
+  name: string;
+  badge: string;
+  fields: readonly { label: string; value: string | number | null | undefined }[];
+  href?: string;
+}
+
+interface EntityListOptions {
+  title: string;
+  total: number;
+  emptyText: string;
+  cards: readonly string[];
+  addHref?: string;
+  addText?: string;
+}
+
 const PAGE_SIZES = [10, 25, 50];
 
-const listState = { search: "", page: 1, pageSize: 10, pages: 1, sort: "", order: "desc", sortOptions: [], filter: "", filterOptions: [] };
+const listState: ListState = { search: "", page: 1, pageSize: 10, pages: 1, sort: "", order: "desc", sortOptions: [], filter: "", filterOptions: [] };
 
-function searchBar(placeholder) {
+function searchBar(placeholder: string) {
   return `<div class="search-bar">
     <img class="search-bar-icon" src="/assets/img/search.svg" alt="">
     <input class="search-bar-input" id="search" type="text" placeholder="${placeholder}" autocomplete="off">
   </div>`;
 }
 
-function listMenu(value, options) {
+function listMenu(
+  value: string | number,
+  options: readonly { text: string | number; active: boolean; attribute: string }[],
+) {
   const buttons = options
     .map((option) => `<button type="button" class="list-menu-option ${option.active ?"is-active" : ""}" ${option.attribute}>${option.text}</button>`)
     .join("");
@@ -41,7 +93,7 @@ function sortMenu() {
     active: option.value === listState.sort,
     attribute: `data-sort="${option.value}"`,
   }));
-  return listMenu(current.text, options);
+  return listMenu(current?.text ?? "", options);
 }
 
 function filterMenu() {
@@ -54,7 +106,7 @@ function filterMenu() {
     active: option.value === listState.filter,
     attribute: `data-filter="${option.value}"`,
   }));
-  return listMenu(current.text, options);
+  return listMenu(current?.text ?? "", options);
 }
 
 function pagination() {
@@ -70,7 +122,7 @@ function pagination() {
     </div>`;
 }
 
-function entityCard(card) {
+function entityCard(card: EntityCardOptions) {
   const fields = card.fields
     .map((field) => `<div class="entity-card-field">
         <span class="entity-card-label">${field.label}</span>
@@ -88,7 +140,7 @@ function entityCard(card) {
   return `<article class="entity-card">${body}</article>`;
 }
 
-function entityList(options) {
+function entityList(options: EntityListOptions) {
   const isEmpty = options.cards.length === 0;
   const count = isEmpty ? "N/A records found" : options.total + " records found";
   const grid = isEmpty
@@ -110,7 +162,7 @@ function entityList(options) {
   </section>`;
 }
 
-function listQuery(extraQuery) {
+function listQuery(extraQuery?: string) {
   let query =
     "?search=" + encodeURIComponent(listState.search) +
     "&page=" + listState.page +
@@ -127,24 +179,29 @@ function listQuery(extraQuery) {
   return query;
 }
 
-function serviceFallback(message) {
+function serviceFallback(message: string) {
   return `<section class="entity-list panel">
     <div class="no-content"><p class="no-content-text">${message}</p></div>
   </section>`;
 }
 
-async function loadList(path, containerId, build, extraQuery) {
-  const data = await apiRead(path + listQuery(extraQuery), { silent: true });
+async function loadList<T extends PaginatedResponse>(
+  path: string,
+  containerId: string,
+  build: (data: T) => string,
+  extraQuery?: string,
+) {
+  const data = await apiRead<T>(path + listQuery(extraQuery), { silent: true });
   if (!data) {
-    document.getElementById(containerId).innerHTML = serviceFallback("Service Unavailable");
+    requireElement(containerId).innerHTML = serviceFallback("Service Unavailable");
     return;
   }
   listState.page = data.page;
   listState.pages = data.pages;
-  document.getElementById(containerId).innerHTML = build(data);
+  requireElement(containerId).innerHTML = build(data);
 }
 
-function connectList(options) {
+function connectList(options: ListOptions) {
   listState.filterOptions = options.filterOptions || [];
   if (listState.filterOptions.length > 0) {
     listState.filter = listState.filterOptions[0].value;
@@ -152,45 +209,50 @@ function connectList(options) {
   listState.sortOptions = options.sortOptions || [];
   if (listState.sortOptions.length > 0) {
     listState.sort = listState.sortOptions[0].value;
-    listState.order = options.sortOrder;
+    listState.order = options.sortOrder ?? "desc";
   }
 
-  document.getElementById("searchArea").innerHTML = searchBar(options.placeholder);
-  document.getElementById("search").addEventListener("input", (event) => {
-    listState.search = event.target.value;
+  requireElement("searchArea").innerHTML = searchBar(options.placeholder);
+  const search = requireQuery<HTMLInputElement>(document, "#search");
+  search.addEventListener("input", () => {
+    listState.search = search.value;
     listState.page = 1;
     options.reload();
   });
 
-  const listElement = document.getElementById(options.containerId);
+  const listElement = requireElement(options.containerId);
   listElement.addEventListener("click", (event) => {
-    const trigger = event.target.closest("[data-menu-trigger]");
-    if (trigger) {
-      trigger.parentElement.classList.toggle("open");
+    const target = event.target;
+    if (!(target instanceof Element)) {
       return;
     }
-    const size = event.target.closest("[data-size]");
+    const trigger = target.closest("[data-menu-trigger]");
+    if (trigger) {
+      trigger.parentElement?.classList.toggle("open");
+      return;
+    }
+    const size = target.closest<HTMLElement>("[data-size]");
     if (size) {
       listState.pageSize = Number(size.dataset.size);
       listState.page = 1;
       options.reload();
       return;
     }
-    const filter = event.target.closest("[data-filter]");
-    if (filter) {
+    const filter = target.closest<HTMLElement>("[data-filter]");
+    if (filter?.dataset.filter !== undefined) {
       listState.filter = filter.dataset.filter;
       listState.page = 1;
       options.reload();
       return;
     }
-    const sort = event.target.closest("[data-sort]");
-    if (sort) {
+    const sort = target.closest<HTMLElement>("[data-sort]");
+    if (sort?.dataset.sort !== undefined) {
       listState.sort = sort.dataset.sort;
       listState.page = 1;
       options.reload();
       return;
     }
-    const button = event.target.closest(".page-button");
+    const button = target.closest<HTMLElement>(".page-button");
     if (!button) {
       return;
     }
@@ -206,7 +268,7 @@ function connectList(options) {
   });
 
   document.addEventListener("click", (event) => {
-    if (!event.target.closest(".list-menu")) {
+    if (!(event.target instanceof Element && event.target.closest(".list-menu"))) {
       const openMenu = listElement.querySelector(".list-menu.open");
       if (openMenu) {
         openMenu.classList.remove("open");

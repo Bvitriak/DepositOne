@@ -1,14 +1,11 @@
-const CURRENCY_LIST = ["USD", "EUR", "RUB"];
+const CURRENCY_LIST = ["USD", "EUR", "RUB"] as const;
+type CurrencyCode = (typeof CURRENCY_LIST)[number];
 const CURRENCY_SIGNS = { USD: "$", EUR: "€", RUB: "₽" };
 const CURRENCY_ICONS = { USD: "currency-usd.svg", EUR: "currency-eur.svg", RUB: "currency-rub.svg" };
-const CURRENCY_SIGN_BEFORE = ["USD"];
 
-function currentCurrency() {
+function currentCurrency(): CurrencyCode {
   const stored = localStorage.getItem("currency");
-  if (CURRENCY_LIST.includes(stored)) {
-    return stored;
-  }
-  return CURRENCY_LIST[0];
+  return CURRENCY_LIST.find((code) => code === stored) ?? CURRENCY_LIST[0];
 }
 
 function nextCurrency() {
@@ -20,15 +17,15 @@ function currencyQuery() {
   return "currency=" + currentCurrency();
 }
 
-function currencyAmount(amount) {
+function currencyAmount(amount: string | number) {
   const code = currentCurrency();
-  if (CURRENCY_SIGN_BEFORE.includes(code)) {
+  if (code === "USD") {
     return CURRENCY_SIGNS[code] + " " + amount;
   }
   return amount + " " + CURRENCY_SIGNS[code];
 }
 
-function compactMoney(value) {
+function compactMoney(value: number) {
   const number = Number(value);
   const absolute = Math.abs(number);
   if (absolute >= 1000000000) {
@@ -43,7 +40,7 @@ function compactMoney(value) {
   return String(Math.round(number));
 }
 
-function currencyMoney(value) {
+function currencyMoney(value: number | string | null | undefined) {
   if (value === null || value === undefined) {
     return "N/A";
   }

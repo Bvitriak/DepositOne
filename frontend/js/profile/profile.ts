@@ -1,4 +1,28 @@
-const EMPTY_SUMMARY = {
+interface AccountProfile {
+  account_id: string;
+  nickname: string;
+  email: string;
+  status: string;
+  created: string;
+  last_visit: string;
+}
+
+type ProfileStat = number | "N/A";
+
+interface ProfilePortfolioSummary {
+  portfolio: {
+    depositors: ProfileStat;
+    active_deposits: ProfileStat;
+    total_amount: number | null;
+  };
+  operations: {
+    signed_contracts: ProfileStat;
+    pending_contracts: ProfileStat;
+    rejected_contracts: ProfileStat;
+  };
+}
+
+const EMPTY_SUMMARY: ProfilePortfolioSummary = {
   portfolio: { depositors: "N/A", active_deposits: "N/A", total_amount: null },
   operations: { signed_contracts: "N/A", pending_contracts: "N/A", rejected_contracts: "N/A" },
 };
@@ -7,12 +31,12 @@ const TOKEN_HINT = 'Click the "Release Token" button to get your JWT, and click 
 
 let releasedToken = "";
 
-function profileRow(label, value) {
+function profileRow(label: string, value: string) {
   return `<p class="profile-label">${label}</p>
     <p class="profile-value">${escapeHtml(value)}</p>`;
 }
 
-function profileCard(profile) {
+function profileCard(profile: AccountProfile) {
   return `<section class="profile-card panel">
     <div class="profile-user">
       <div class="profile-image">
@@ -41,14 +65,14 @@ function profileCard(profile) {
   </section>`;
 }
 
-function statRow(label, value, extraClass) {
+function statRow(label: string, value: string | number, extraClass: string) {
   return `<div class="stat-card-row ${extraClass}">
     <p class="stat-card-label">${label}</p>
     <p class="stat-card-value">${value}</p>
   </div>`;
 }
 
-function statCard(title, rows, total) {
+function statCard(title: string, rows: string, total: string) {
   return `<article class="stat-card panel">
     <p class="stat-card-title">${title}</p>
     <div class="stat-card-content">
@@ -58,17 +82,17 @@ function statCard(title, rows, total) {
   </article>`;
 }
 
-function portfolioCard(portfolio) {
+function portfolioCard(portfolio: ProfilePortfolioSummary["portfolio"]) {
   const rows = statRow("Depositors", portfolio.depositors, "") + statRow("Active Deposits", portfolio.active_deposits, "");
   return statCard("Portfolio", rows, statRow("Total Amount", currencyMoney(portfolio.total_amount), "stat-card-total"));
 }
 
-function operationsCard(operations) {
+function operationsCard(operations: ProfilePortfolioSummary["operations"]) {
   const rows = statRow("Signed Contracts", operations.signed_contracts, "") + statRow("Pending Contracts", operations.pending_contracts, "");
   return statCard("Operations", rows, statRow("Rejected", operations.rejected_contracts, "stat-card-total"));
 }
 
-function tokenCard(token) {
+function tokenCard(token: string) {
   return `<article class="token-card panel">
     <div class="token-head">
       <div class="token-heading">
@@ -84,7 +108,7 @@ function tokenCard(token) {
   </article>`;
 }
 
-function profilePage(profile, summary) {
+function profilePage(profile: AccountProfile, summary: ProfilePortfolioSummary) {
   return `<div class="profile">
     ${profileCard(profile)}
     <div class="profile-main">
@@ -97,30 +121,33 @@ function profilePage(profile, summary) {
   </div>`;
 }
 
-async function loadPage() {
-  const profile = await apiRead("/api/profile");
+async function loadProfilePage() {
+  const profile = await apiRead<AccountProfile>("/api/profile");
   if (!profile) {
     return;
   }
-  const summary = await apiRead("/api/portfolio?" + currencyQuery(), { silent: true }) || EMPTY_SUMMARY;
+  const summary = await apiRead<ProfilePortfolioSummary>("/api/portfolio?" + currencyQuery(), { silent: true }) || EMPTY_SUMMARY;
   window.history.replaceState(null, "", "/" + profile.nickname);
-  document.getElementById("profile").innerHTML = profilePage(profile, summary);
+  requireElement("profile").innerHTML = profilePage(profile, summary);
 }
 
 async function releaseToken() {
-  const data = await apiRead("/api/profile/token", { method: "POST" });
+  const data = await apiRead<AccessTokenResponse>("/api/profile/token", { method: "POST" });
   if (!data) {
     return;
   }
   releasedToken = data.access_token;
   localStorage.setItem("access_token", releasedToken);
-  document.getElementById("tokenValue").textContent = releasedToken;
+  requireElement("tokenValue").textContent = releasedToken;
 }
 
 function selectToken() {
   const range = document.createRange();
-  range.selectNodeContents(document.getElementById("tokenValue"));
+  range.selectNodeContents(requireElement("tokenValue"));
   const selection = window.getSelection();
+  if (!selection) {
+    return;
+  }
   selection.removeAllRanges();
   selection.addRange(range);
 }
@@ -146,22 +173,26 @@ function switchCurrency() {
   window.location.reload();
 }
 
-document.getElementById("profile").addEventListener("click", (event) => {
-  if (event.target.closest("#releaseToken")) {
+requireElement("profile").addEventListener("click", (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) {
+    return;
+  }
+  if (target.closest("#releaseToken")) {
     releaseToken();
     return;
   }
-  if (event.target.closest("#copyToken")) {
+  if (target.closest("#copyToken")) {
     copyToken();
     return;
   }
-  if (event.target.closest("#language")) {
+  if (target.closest("#language")) {
     switchLanguage();
     return;
   }
-  if (event.target.closest("#currency")) {
+  if (target.closest("#currency")) {
     switchCurrency();
   }
 });
 
-loadPage();
+loadProfilePage();
