@@ -1,3 +1,19 @@
+function requireElement(id: string): HTMLElement {
+  const element = document.getElementById(id);
+  if (!element) {
+    throw new Error(`Missing element #${id}`);
+  }
+  return element;
+}
+
+function requireQuery<E extends Element = Element>(root: ParentNode, selector: string): E {
+  const element = root.querySelector<E>(selector);
+  if (!element) {
+    throw new Error(`Missing element matching ${selector}`);
+  }
+  return element;
+}
+
 const NAVIGATION_LINKS = [
   { text: "Dashboard", href: "/dashboard" },
   { text: "Depositor", href: "/pages/depositor/depositors.html" },
@@ -9,7 +25,7 @@ const NAVIGATION_LINKS = [
 
 const PROFILE_LINK = { text: "Profile", href: "/profile" };
 
-function navigationLinks(className) {
+function navigationLinks(className: string) {
   return NAVIGATION_LINKS.concat(PROFILE_LINK)
     .map((link) => `<a class="${className}" href="${link.href}">${link.text}</a>`)
     .join("");
@@ -101,16 +117,16 @@ function connectMenu() {
 function renderLayout() {
   const layout = document.body.dataset.layout;
   if (layout === "page") {
-    const scene = document.querySelector(".page-scene");
+    const scene = requireQuery(document, ".page-scene");
     scene.insertAdjacentHTML("afterbegin", backgroundMarkup() + headerMarkup());
     scene.insertAdjacentHTML("afterend", footerMarkup());
     document.body.insertAdjacentHTML("beforeend", menuMarkup());
   }
   if (layout === "home") {
-    document.querySelector(".call-to-action-section").insertAdjacentHTML("afterend", footerMarkup());
+    requireQuery(document, ".call-to-action-section").insertAdjacentHTML("afterend", footerMarkup());
   }
   if (layout === "plain") {
-    document.querySelector("main").insertAdjacentHTML("afterbegin", backgroundMarkup());
+    requireQuery(document, "main").insertAdjacentHTML("afterbegin", backgroundMarkup());
   }
   createStars();
   connectMenu();

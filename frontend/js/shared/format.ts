@@ -1,4 +1,4 @@
-function escapeHtml(text) {
+function escapeHtml(text: unknown) {
   return String(text)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -7,12 +7,12 @@ function escapeHtml(text) {
     .replace(/'/g, "&#39;");
 }
 
-function formatDate(isoDate) {
+function formatDate(isoDate: string) {
   const parts = isoDate.split("-");
   return parts[2] + "." + parts[1] + "." + parts[0];
 }
 
-function groupThousands(digits) {
+function groupThousands(digits: string) {
   let result = "";
   for (let index = 0; index < digits.length; index = index + 1) {
     if (index > 0 && (digits.length - index) % 3 === 0) {
@@ -23,7 +23,7 @@ function groupThousands(digits) {
   return result;
 }
 
-function formatMoney(value, decimals) {
+function formatMoney(value: number | string | null | undefined, decimals?: number) {
   const places = decimals || 0;
   const fixed = Number(value).toFixed(places);
   const parts = fixed.split(".");
@@ -34,14 +34,14 @@ function formatMoney(value, decimals) {
   return grouped;
 }
 
-function formatPercent(value) {
+function formatPercent(value: number | string | null | undefined) {
   if (value === null || value === undefined) {
     return "N/A";
   }
   return value + "%";
 }
 
-function formatText(value) {
+function formatText(value: unknown) {
   if (value === null || value === undefined || value === "") {
     return "N/A";
   }

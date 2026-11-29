@@ -1,6 +1,20 @@
-let allApis = [];
+interface ApiDirectoryEntry {
+  name: string;
+  type: "GET" | "POST" | "PUT" | "DELETE";
+  path: string;
+  description: string;
+  auth: "JWT" | "None";
+  module: string;
+  service: "Core" | "Supporting";
+}
 
-function apiCard(api) {
+interface ApiDirectoryResponse {
+  apis: ApiDirectoryEntry[];
+}
+
+let allApis: ApiDirectoryEntry[] = [];
+
+function apiCard(api: ApiDirectoryEntry) {
   const auth = api.auth === "JWT" ? "JWT" : "Public";
   return `<article class="api-card">
     <div class="api-card-head">
@@ -23,7 +37,7 @@ function apiCard(api) {
   </article>`;
 }
 
-function matchesSearch(api) {
+function matchesSearch(api: ApiDirectoryEntry) {
   const value = listState.search.trim().toLowerCase();
   if (value === "") {
     return true;
@@ -32,7 +46,7 @@ function matchesSearch(api) {
   return fields.some((field) => field.toLowerCase().includes(value));
 }
 
-function matchesMethod(api) {
+function matchesMethod(api: ApiDirectoryEntry) {
   return listState.filter === "" || api.type === listState.filter;
 }
 
@@ -44,7 +58,7 @@ function applyState() {
   }
   const start = (listState.page - 1) * listState.pageSize;
   const visible = filtered.slice(start, start + listState.pageSize);
-  document.getElementById("apiList").innerHTML = entityList({
+  requireElement("apiList").innerHTML = entityList({
     title: "Rest API list",
     total: filtered.length,
     emptyText: "No Information",
@@ -52,21 +66,26 @@ function applyState() {
   });
 }
 
-function selectPath(button) {
-  const range = document.createRange();
-  range.selectNodeContents(button.parentElement.querySelector(".api-card-path"));
+function selectPath(button: HTMLButtonElement) {
+  const path = button.parentElement?.querySelector(".api-card-path");
   const selection = window.getSelection();
+  if (!path || !selection) {
+    return;
+  }
+  const range = document.createRange();
+  range.selectNodeContents(path);
   selection.removeAllRanges();
   selection.addRange(range);
 }
 
-function copyPath(button) {
-  if (!navigator.clipboard) {
+function copyPath(button: HTMLButtonElement) {
+  const path = button.dataset.copy;
+  if (!navigator.clipboard || path === undefined) {
     selectPath(button);
     return;
   }
   navigator.clipboard
-    .writeText(button.dataset.copy)
+    .writeText(path)
     .then(() => {
       button.classList.add("is-copied");
       setTimeout(() => button.classList.remove("is-copied"), 1500);
@@ -75,17 +94,17 @@ function copyPath(button) {
 }
 
 async function loadApiList() {
-  const data = await apiRead("/api/apis", { silent: true });
+  const data = await apiRead<ApiDirectoryResponse>("/api/apis", { silent: true });
   if (!data) {
-    document.getElementById("apiList").innerHTML = serviceFallback("Service Unavailable");
+    requireElement("apiList").innerHTML = serviceFallback("Service Unavailable");
     return;
   }
   allApis = data.apis;
   applyState();
 }
 
-document.getElementById("apiList").addEventListener("click", (event) => {
-  const copy = event.target.closest(".api-card-copy");
+requireElement("apiList").addEventListener("click", (event) => {
+  const copy = event.target instanceof Element ? event.target.closest<HTMLButtonElement>(".api-card-copy") : null;
   if (copy) {
     copyPath(copy);
   }

@@ -1,12 +1,14 @@
 const ENGLISH = "english";
 const RUSSIAN = "russian";
 
-const TRANSLATIONS = {
+const TRANSLATIONS: Readonly<Record<string, string | undefined>> = {
   "Home": "Главная",
   "Dashboard": "Панель",
   "Depositor": "Вкладчик",
   "Deposit": "Вклад",
   "Contract": "Договор",
+  "Signed": "Подписан",
+  "Rejected": "Отклонён",
   "Report": "Отчёт",
   "Return Plan": "План возврата",
   "Profile": "Профиль",
@@ -162,8 +164,6 @@ const TRANSLATIONS = {
   "Choose date of the contract": "Выберите дату договора",
   "Create Contract": "Создать договор",
   "Automatically generated prefix - year/month/Deposit ID": "Автоматически сформированный префикс – год/месяц/ID вклада",
-  "Signed": "Подписан",
-  "Rejected": "Отклонён",
   "Enter description of the term": "Введите описание условий",
   "Enter special conditions": "Введите особые условия",
   "# year/month/Deposit ID": "# год/месяц/ID вклада",
@@ -392,8 +392,6 @@ const TRANSLATIONS = {
   "Repayment schedule derived from deposit terms": "График возврата выводится из условий вклада",
   "Fallback answers when a service is unavailable": "Резервные ответы, когда сервис недоступен",
   "Moscow Technology Institute": "Московский технологический институт",
-  "Signed": "Подписан",
-  "Rejected": "Отклонён",
   "Payout date": "Дата выплаты",
   "Total amount": "Общая сумма",
   "Total income": "Общий доход",
@@ -449,7 +447,7 @@ const TRANSLATIONS = {
   "return plan not found": "План возврата не найден",
 };
 
-const PATTERNS = [
+const PATTERNS: readonly (readonly [RegExp, string])[] = [
   [/^(\d+) records found$/, "Найдено записей: $1"],
   [/^N\/A records found$/, "Записи не найдены"],
   [/^Page (\d+) of (\d+)$/, "Страница $1 из $2"],
@@ -468,7 +466,7 @@ function currentLanguage() {
   return localStorage.getItem("language") || ENGLISH;
 }
 
-function translateWord(word) {
+function translateWord(word: string) {
   const translation = TRANSLATIONS[word];
   if (typeof translation === "string") {
     return translation;
@@ -476,7 +474,7 @@ function translateWord(word) {
   return word;
 }
 
-function translatePattern(key) {
+function translatePattern(key: string) {
   for (const pattern of PATTERNS) {
     const found = key.match(pattern[0]);
     if (!found) {
@@ -491,7 +489,7 @@ function translatePattern(key) {
   return null;
 }
 
-function translateText(text) {
+function translateText(text: string) {
   const key = text.trim();
   if (!key) {
     return text;
@@ -507,19 +505,19 @@ function translateText(text) {
   return text;
 }
 
-function localize(text) {
+function localize(text: string) {
   if (currentLanguage() !== RUSSIAN) {
     return text;
   }
   return translateText(text);
 }
 
-function translateNode(node) {
-  if (node.nodeType === Node.TEXT_NODE) {
-    node.nodeValue = translateText(node.nodeValue);
+function translateNode(node: Node) {
+  if (node instanceof Text) {
+    node.data = translateText(node.data);
     return;
   }
-  if (node.placeholder) {
+  if ((node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement) && node.placeholder) {
     node.placeholder = translateText(node.placeholder);
   }
   node.childNodes.forEach(translateNode);

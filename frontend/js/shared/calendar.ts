@@ -3,42 +3,44 @@ const MONTH_NAMES = [
   "July", "August", "September", "October", "November", "December",
 ];
 
-function padNumber(number) {
+type CalendarView = "days" | "months" | "years";
+
+function padNumber(number: number) {
   return String(number).padStart(2, "0");
 }
 
-function attachCalendar(root, onChange) {
-  const trigger = root.querySelector("[data-trigger]");
-  const panel = root.querySelector("[data-panel]");
-  const text = root.querySelector("[data-text]");
-  const hidden = root.querySelector("input[type=hidden]");
+function attachCalendar(root: HTMLElement, onChange: () => void) {
+  const trigger = requireQuery(root, "[data-trigger]");
+  const panel = requireQuery<HTMLElement>(root, "[data-panel]");
+  const text = requireQuery(root, "[data-text]");
+  const hidden = requireQuery<HTMLInputElement>(root, "input[type=hidden]");
   const blockFuture = root.hasAttribute("data-block-future");
   const today = new Date();
-  let view = "days";
+  let view: CalendarView = "days";
   let year = today.getFullYear();
   let month = today.getMonth();
-  let selected = null;
+  let selected: Date | null = null;
 
-  function daysInMonth(targetYear, targetMonth) {
+  function daysInMonth(targetYear: number, targetMonth: number) {
     return new Date(targetYear, targetMonth + 1, 0).getDate();
   }
 
-  function isSelected(day) {
+  function isSelected(day: number) {
     return selected &&
       selected.getFullYear() === year &&
       selected.getMonth() === month &&
       selected.getDate() === day;
   }
 
-  function isFuture(targetYear, targetMonth, day) {
+  function isFuture(targetYear: number, targetMonth: number, day: number) {
     return blockFuture && new Date(targetYear, targetMonth, day) > today;
   }
 
-  function cell(label, action, value, active, disabled) {
+  function cell(label: string | number, action: "day" | "month" | "year", value: number, active: boolean | null, disabled: boolean) {
     return `<button type="button" class="calendar-cell ${active ?"is-active" : ""}" data-action="${action}" data-value="${value}" ${disabled ? "disabled" : ""}>${label}</button>`;
   }
 
-  function header(titleContent) {
+  function header(titleContent: string) {
     return `<div class="calendar-header">
       <button type="button" class="calendar-navigation" data-action="prev"><i class="calendar-arrow calendar-arrow-left"></i></button>
       <div class="calendar-title">${titleContent}</div>
@@ -88,7 +90,7 @@ function attachCalendar(root, onChange) {
     }
   }
 
-  function setDate(date, notify) {
+  function setDate(date: Date, notify: boolean) {
     selected = date;
     year = date.getFullYear();
     month = date.getMonth();
@@ -155,7 +157,7 @@ function attachCalendar(root, onChange) {
 
   panel.addEventListener("click", (event) => {
     event.stopPropagation();
-    const button = event.target.closest("[data-action]");
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("[data-action]") : null;
     if (!button) {
       return;
     }
@@ -187,7 +189,7 @@ function attachCalendar(root, onChange) {
   });
 
   return {
-    setIso(iso) {
+    setIso(iso: string | null | undefined) {
       if (iso) {
         const parts = iso.split("-");
         setDate(new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])), false);

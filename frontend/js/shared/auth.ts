@@ -8,6 +8,9 @@ function connectPasswordEyes() {
   document.querySelectorAll(".authentication-eye").forEach((eye) => {
     eye.innerHTML = EYE_ICON;
     const field = eye.previousElementSibling;
+    if (!(field instanceof HTMLInputElement)) {
+      return;
+    }
     eye.addEventListener("click", () => {
       const reveal = field.type === "password";
       field.type = reveal ? "text" : "password";
@@ -17,8 +20,16 @@ function connectPasswordEyes() {
   });
 }
 
-function showAuthError(message) {
-  document.getElementById("authError").textContent = message;
+function authField(form: HTMLFormElement, name: string): HTMLInputElement {
+  const input = form.elements.namedItem(name);
+  if (!(input instanceof HTMLInputElement)) {
+    throw new Error(`Missing auth field ${name}`);
+  }
+  return input;
+}
+
+function showAuthError(message: string) {
+  requireElement("authError").textContent = message;
 }
 
 connectPasswordEyes();

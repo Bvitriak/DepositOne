@@ -1,4 +1,4 @@
-const TICKET_FIELDS = [
+const TICKET_FIELDS: FormRows = [
   [
     { type: "select", id: "category", label: "Category", placeholder: "Choose category", required: true,
       options: ["Deposit", "Contract", "Payment", "Account", "Technical issue", "Other"] },
@@ -13,19 +13,19 @@ const TICKET_FIELDS = [
   ],
 ];
 
-const status = document.getElementById("formStatus");
+const ticketStatus = requireElement("formStatus");
 
 connectFields(TICKET_FIELDS, () => {});
 
-document.getElementById("entityForm").addEventListener("submit", (event) => {
+requireElement("entityForm").addEventListener("submit", (event) => {
   event.preventDefault();
   const missing = firstEmptyField(TICKET_FIELDS);
   if (missing) {
-    status.textContent = "Please fill in the " + missing.label + " field";
+    ticketStatus.textContent = "Please fill in the " + missing.label + " field";
     focusField(missing.id);
     return;
   }
-  status.textContent = "";
+  ticketStatus.textContent = "";
   const subject = "Support ticket: " + fieldValue("theme");
   const body =
     "Category: " + fieldValue("category") + "\n" +
