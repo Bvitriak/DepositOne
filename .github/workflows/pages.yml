@@ -29,7 +29,7 @@ jobs:
           cp frontend/assets/img/logo.svg public/
           cp frontend/assets/favicons/favicon.png public/
           cp frontend/assets/fonts/montserrat/Montserrat-Regular.woff2 public/montserrat.woff2
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:
           path: public
